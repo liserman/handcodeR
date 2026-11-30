@@ -16,7 +16,7 @@ related to the package.1
 
 ## Release summary
 
-This release (0.2.1) is a substantial rewrite of the package:
+This release (1.0.0) is a substantial rewrite of the package:
 
 - Full Roxygen2 documentation for the public API (`handcode()`,
   `handcode_binary()`, package-level help).

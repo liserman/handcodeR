@@ -1,7 +1,7 @@
 Type: Package
 Package: handcodeR
 Title: Text Annotation App
-Version: 0.2.1
+Version: 1.0.0
 Authors@R: c(
     person(given = "Lukas", family = "Isermann", role = c("aut", "cre"),
         email = "lukas.isermann@uni-mannheim.de",

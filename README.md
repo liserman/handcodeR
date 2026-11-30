@@ -39,7 +39,7 @@ detail below.
 To cite the handcodeR package, you can use:
 
 > Isermann, Lukas and Klingenspohr, Dennis. (2026). handcodeR: Text
-> annotation app. R package version 0.2.1.
+> annotation app. R package version 1.0.0.
 > <http://doi.org/10.5281/zenodo.8075100>.
 
 You can also access the preferred citation as well as the bibtex entry
@@ -50,7 +50,7 @@ citation("handcodeR")
 #> To cite handcodeR in publications, please use:
 #> 
 #>   Isermann, Lukas and Klingenspohr, Dennis. 2026. handcodeR: Text
-#>   annotation app. R package version 0.2.1.
+#>   annotation app. R package version 1.0.0.
 #>   https://doi.org/10.5281/zenodo.8075100
 #> 
 #> Ein BibTeX-Eintrag für LaTeX-Benutzer ist
@@ -59,7 +59,7 @@ citation("handcodeR")
 #>     title = {handcodeR: Text annotation app},
 #>     author = {Lukas Isermann and Dennis Klingenspohr},
 #>     year = {2026},
-#>     note = {R package version 0.2.1},
+#>     note = {R package version 1.0.0},
 #>     doi = {10.5281/zenodo.8075100},
 #>     url = {https://github.com/liserman/handcodeR},
 #>   }
