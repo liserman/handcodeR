@@ -9,29 +9,28 @@
 [![tinyverse](https://tinyverse.netlify.app/badge/handcodeR)](https://cran.r-project.org/package=handcodeR)
 [![DOI](https://zenodo.org/badge/608736610.svg)](https://zenodo.org/badge/latestdoi/608736610)
 
-# handcodeR
-
 R-Package to facilitate the annotation of text data by hand in R.
 
 The goal of the handcodeR package is to provide an easy to use app to
 annotate text data by hand. Often times when we work with text data, we
 rely on hand coded annotations of texts either as unit of analysis in
 itself, or as training and test samples for supervised machine learning
-tools to classify text data. handcodeR offers Shiny-Apps that can be run
-within R to annotate individual texts one by one. To do so, the package
+tools to classify text data. handcodeR offers two Shiny-Apps that can be run
+within R to annotate individual objects one by one. To do so, the package
 uses two functions:
 
 - `handcode()` opens a Shiny-App which allows for hand-coding strings of
   text into pre-defined categories. You can code an arbitrary number of
-  variables at a time. It returns a data frame with your coded
+  variables at a time. On finishing it returns a data frame with your coded
   annotations.
 
 - `quickcode()` opens a Shiny-App which allows for fast hand-coding of a
-  single variable. Every category gets its own button and number key,
-  and the app automatically moves on to the next text once you have made
-  your choice. It returns a data frame with your coded annotations.
+  single variable. Every category gets its own button and connected numpad
+  number key, and the app automatically moves on to the next text once you
+  have made your choice. On finish, it returns a data frame with your coded
+  annotations.
 
-I present a short step-by-step guide as well as the functions in more
+Below we present a short step-by-step guide as well as the functions in more
 detail below.
 
 ## How to cite this package
