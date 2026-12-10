@@ -6,8 +6,9 @@
 [![CRAN_latest_release_date](https://www.r-pkg.org/badges/last-release/handcodeR)](https://cran.r-project.org/package=handcodeR)
 [![Downloads](https://cranlogs.r-pkg.org/badges/handcodeR)](https://cran.r-project.org/package=handcodeR)
 [![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/handcodeR?color=yellow)](https://cran.r-project.org/package=handcodeR)
-[![tinyverse](https://tinyverse.netlify.app/badge/handcodeR)](https://cran.r-project.org/package=handcodeR)
 [![DOI](https://zenodo.org/badge/608736610.svg)](https://zenodo.org/badge/latestdoi/608736610)
+
+# handcodeR
 
 R-Package to facilitate the annotation of text data by hand in R.
 
@@ -15,22 +16,21 @@ The goal of the handcodeR package is to provide an easy to use app to
 annotate text data by hand. Often times when we work with text data, we
 rely on hand coded annotations of texts either as unit of analysis in
 itself, or as training and test samples for supervised machine learning
-tools to classify text data. handcodeR offers two Shiny-Apps that can be run
-within R to annotate individual objects one by one. To do so, the package
+tools to classify text data. handcodeR offers Shiny-Apps that can be run
+within R to annotate individual texts one by one. To do so, the package
 uses two functions:
 
 - `handcode()` opens a Shiny-App which allows for hand-coding strings of
   text into pre-defined categories. You can code an arbitrary number of
-  variables at a time. On finishing it returns a data frame with your coded
+  variables at a time. It returns a data frame with your coded
   annotations.
 
 - `quickcode()` opens a Shiny-App which allows for fast hand-coding of a
-  single variable. Every category gets its own button and connected numpad
-  number key, and the app automatically moves on to the next text once you
-  have made your choice. On finish, it returns a data frame with your coded
-  annotations.
+  single variable. Every category gets its own button and number key,
+  and the app automatically moves on to the next text once you have made
+  your choice. It returns a data frame with your coded annotations.
 
-Below we present a short step-by-step guide as well as the functions in more
+I present a short step-by-step guide as well as the functions in more
 detail below.
 
 ## How to cite this package
@@ -38,7 +38,7 @@ detail below.
 To cite the handcodeR package, you can use:
 
 > Isermann, Lukas and Klingenspohr, Dennis. (2026). handcodeR: Text
-> annotation app. R package version 1.0.0.
+> annotation app. R package version 0.2.1.
 > <http://doi.org/10.5281/zenodo.8075100>.
 
 You can also access the preferred citation as well as the bibtex entry
@@ -100,10 +100,9 @@ The workflow of the package follows a simple rule:
     `quickcode()`). Hand code as much data as you would like and return
     the output data frame via the `Save and Exit`-button.
 
-2.  If you want to resume a coding process that you have already been
-    working on, continue the coding with the same function by providing
-    the data frame you received as output from your last call as `data`
-    input.
+2.  If you want to resume coding that you have already been working on,
+    continue the coding with the same function by providing the data
+    frame you received as output from your last call as `data` input.
 
 ### Example data
 
@@ -173,8 +172,7 @@ annotated <- handcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: handcode() with the wombat paragraphs (topic, numbers).
-     Replace with an updated man/figures/App1.png. -->
+<img src="man/figures/handcode.png" alt="" width="100%" />
 
 We can stop the annotation process at any point by clicking on the
 button `Save and Exit`. Once we click this button, the app shows a short
@@ -222,7 +220,7 @@ your data.
 | Argument | Default | Description |
 |----|----|----|
 | `data` | — | Character vector of texts, or a data frame returned by a previous `handcode()` call to resume coding. |
-| `...` | — | One or more named character vectors. Each name becomes a variable, each vector its categories (for example see below). |
+| `...` | — | One or more named character vectors. Each name becomes a variable, each vector its categories. |
 | `start` | `"first_empty"` | Row to start at. A row number, `"first_empty"` (first row not yet fully coded) or `"all_empty"` (only uncoded rows, in their original order). |
 | `randomize` | `FALSE` | If `TRUE`, uncoded rows are shown in random order. The output keeps the original row order. |
 | `context` | `FALSE` | `TRUE` always shows the previous and next text, `FALSE` never, `"FLEX"` adds a checkbox to toggle context while coding. |
@@ -233,8 +231,8 @@ your data.
 | `pre_comparison` | `NULL` | Custom previous text per row for `comparison`. Turns context on automatically. |
 | `post_comparison` | `NULL` | Custom next text per row for `comparison`. Turns context on automatically. |
 | `snapshot_dir` | `NULL` | Path to an existing folder. Adds a `Save Snapshot` button that writes `.RData` files there. |
-| `notes` | `FALSE` | If `TRUE`, adds a notes field to the shiny app and a `notes` column to the output. |
-| `keyboard_shortcuts` | `FALSE` | If `TRUE`, keys `1`-`9` cycle through the categories of the variable at that position (limited to 9 variables). |
+| `notes` | `FALSE` | If `TRUE`, adds a notes field and a `notes` column to the output. |
+| `keyboard_shortcuts` | `FALSE` | If `TRUE`, keys `1`-`9` cycle through the categories of the variable at that position (max. 9 variables). |
 
 ### quickcode
 
@@ -252,8 +250,7 @@ quick_annotated <- quickcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: quickcode() button grid with the numpad keys.
-     Replace with man/figures/AppQuickcode.png once the screenshot exists. -->
+<img src="man/figures/quickcode.png" alt="" width="100%" />
 
 The number keys follow the layout of the numpad on your keyboard. Up to
 five categories are displayed in one row, numbered from left to right.
@@ -264,15 +261,13 @@ itself, so that the bottom row is always `1`-`2`-`3`:
     [Option 1]  [Option 2]  [Option 3]  [Option 4]  [Option 5]
         [1]         [2]         [3]         [4]         [5]
 
-              --- Textbox ---
+                  --- Textbox ---
     [Option 1]  [Option 2]  [Option 3]
         [7]         [8]         [9]
     [Option 4]  [Option 5]  [Option 6]
         [4]         [5]         [6]
     [Option 7]  [Option 8]  [Option 9]
         [1]         [2]         [3]
-                [NA Value] 
-                    [0]
 
 `quickcode()` takes between two and nine categories. The missing
 category sits below the buttons and is always coded with the key `0`.
@@ -322,8 +317,7 @@ annotated <- handcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: handcode() with context = TRUE on the wombat paragraphs.
-     Replace with an updated man/figures/App2.png. -->
+<img src="man/figures/handcode_context.png" alt="" width="100%" />
 
 If our text vector does not form a continuous text, but you nonetheless
 want to provide a previous and next text as context, you can also
@@ -363,7 +357,7 @@ comparison <- handcode(
 )
 ```
 
-<img src="man/figures/App4.png" alt="" width="100%" />
+<img src="man/figures/handcode_comparison.png" alt="" width="100%" />
 
 As before, you can use the option `context = TRUE` to display the
 preceding and following text for both inputs. Custom context for the
@@ -378,10 +372,10 @@ By default, `handcode()` and `quickcode()` use the first line in the
 input data that has not been annotated yet as start value. However, the
 option `start` allows users to specify with which observation they want
 to start their coding process by providing its row number,
-e.g. `start = 5` for starting at the fith row. If we have not yet annotated
-lines of data that lie between already coded lines of data, you can also 
-specify `start = "all_empty"` to annotate all lines that have not been
-coded yet in the order in which they appear.
+e.g. `start = 5`. If we have not yet annotated lines of data that lie
+between already coded lines of data, you can also specify
+`start = "all_empty"` to annotate all lines that have not been coded yet
+in the order in which they appear.
 
 Sometimes, we explicitly want to display texts in a random order to rule
 out that the context of a text within the larger body of texts
@@ -428,7 +422,7 @@ comparison <- handcode(
 )
 ```
 
-<img src="man/figures/App5.png" alt="" width="100%" />
+<img src="man/figures/handcode_notes.png" alt="" width="100%" />
 
 ##### Keyboard shortcuts and speed
 
@@ -452,7 +446,7 @@ If you additionally want to save your progress to disk while coding, you
 can provide the path to an existing folder as `snapshot_dir`. The app
 then displays a `Save Snapshot` button, which writes a time-stamped
 `.RData` file of your current annotations to that folder without closing
-the app.
+the app. The folder is never created automatically.
 
 ``` r
 annotated <- handcode(

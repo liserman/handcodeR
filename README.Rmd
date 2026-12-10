@@ -142,8 +142,9 @@ annotated <- handcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: handcode() with the wombat paragraphs (topic, numbers).
-     Replace with an updated man/figures/App1.png. -->
+```{r, echo=FALSE}
+knitr::include_graphics("man/figures/handcode.png")
+```
 
 
 We can stop the annotation process at any point by clicking on the button `Save and Exit`. Once we click this button, the app shows a short confirmation, closes, and the function returns a data frame with our texts and annotations.
@@ -201,8 +202,9 @@ quick_annotated <- quickcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: quickcode() button grid with the numpad keys.
-     Replace with man/figures/AppQuickcode.png once the screenshot exists. -->
+```{r, echo=FALSE}
+knitr::include_graphics("man/figures/quickcode.png")
+```
 
 The number keys follow the layout of the numpad on your keyboard. Up to five categories are displayed in one row, numbered from left to right. From six categories onwards, the buttons are arranged like the numpad itself, so that the bottom row is always `1`-`2`-`3`:
 
@@ -260,8 +262,9 @@ annotated <- handcode(
 )
 ```
 
-<!-- SCREENSHOT PLACEHOLDER: handcode() with context = TRUE on the wombat paragraphs.
-     Replace with an updated man/figures/App2.png. -->
+```{r, echo=FALSE}
+knitr::include_graphics("man/figures/handcode_context.png")
+```
 
 If our text vector does not form a continuous text, but you nonetheless want to provide a previous and next text as context, you can also specify a vector with all previous and a vector with all next texts as `pre` and `post` inputs. Supplying `pre` or `post` turns the context display on automatically. If you only supply one of them, only that side of the context is shown.
 
@@ -293,7 +296,7 @@ comparison <- handcode(
 ```
 
 ```{r, echo=FALSE}
-knitr::include_graphics("man/figures/App4.png")
+knitr::include_graphics("man/figures/handcode_comparison.png")
 ```
 
 As before, you can use the option `context = TRUE` to display the preceding and following text for both inputs. Custom context for the comparison texts can be provided via `pre_comparison` and `post_comparison`, analogous to `pre` and `post`: they also turn the context display on automatically and can be supplied one-sided. Comparing texts works exactly the same with `quickcode()`.
@@ -334,7 +337,7 @@ comparison <- handcode(
 ```
 
 ```{r, echo=FALSE}
-knitr::include_graphics("man/figures/App5.png")
+knitr::include_graphics("man/figures/handcode_notes.png")
 ```
 
 
