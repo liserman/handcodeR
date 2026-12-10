@@ -81,12 +81,36 @@
 
 #' Single-Variable Quickcoding
 #'
-#' Launch a Shiny app for high-throughput hand-coding of texts into exactly
+#' Launch a Shiny app for fast hand-coding of texts into exactly
 #' one classification variable. Every level of that variable is rendered as
 #' its own button with a number key printed underneath; pressing the key or
 #' clicking the button records the level and advances to the next row after
 #' \code{advance_delay} seconds. Keys follow the physical numpad layout, so
 #' the bottom button row is always \code{1}-\code{2}-\code{3}.
+#'
+#' @details
+#' Up to five levels are shown in one row, numbered \code{1}-\code{5} from
+#' left to right. From six levels onwards the buttons are arranged like a
+#' numpad:
+#' \preformatted{
+#'           --- Textbox ---
+#' [Option 1]  [Option 2]  [Option 3]
+#'     [7]         [8]         [9]
+#' [Option 4]  [Option 5]  [Option 6]
+#'     [4]         [5]         [6]
+#' [Option 7]  [Option 8]  [Option 9]
+#'     [1]         [2]         [3]
+#'             [NA Value]
+#'                 [0]
+#' }
+#' The missing button sits below the grid and is always coded with key
+#' \code{0}. Missing values are returned with a leading and trailing
+#' underscore, e.g. \code{"_Not applicable_"}.
+#'
+#' To resume coding, provide the data frame returned by your last call as
+#' \code{data}. However the app is closed (\code{Save and Exit}, closing the
+#' browser tab or losing the connection to R), the annotated data is
+#' returned to the R session, so always assign the call to an object.
 #'
 #' @param data A character vector of texts, or a data frame with a
 #'   \code{texts} column (and optionally a pre-existing classification
@@ -136,7 +160,9 @@
 #'   directory must already exist. \code{FALSE} is accepted as a synonym
 #'   for \code{NULL}.
 #' @param notes Logical. If \code{TRUE}, show a free-text notes input
-#'   in the UI. Default \code{FALSE}.
+#'   in the UI and add a \code{notes} column to the output. Only needed
+#'   when starting; on resume it is taken from \code{data}. Default
+#'   \code{FALSE}.
 #' @param advance_delay Seconds to wait after a selection before the app
 #'   advances to the next row. A single non-negative number; \code{0}
 #'   advances immediately. Default \code{0.7}. Independently of the
@@ -151,11 +177,40 @@
 #'   R session.
 #'
 #' @examples
+#' # Paragraphs to annotate. The README downloads the full Wikipedia
+#' # article on wombats via archiveRetriever.
+#' paragraphs <- c(
+#'   "Wombats are short-legged, muscular quadrupedal marsupials.",
+#'   "They are about 1 m in length with small, stubby tails.",
+#'   "Wombats dig extensive burrow systems with their rodent-like teeth.",
+#'   "The northern hairy-nosed wombat is critically endangered."
+#' )
+#' paragraphs_new <- c(
+#'   "Wombats are short-legged, muscular quadrupedal marsupials native to Australia.",
+#'   "They are about 1 m in length with small, stubby tails.",
+#'   "Wombats dig burrows.",
+#'   "The northern hairy-nosed wombat is critically endangered."
+#' )
+#'
+#' # Start coding
+#' if (interactive()) {
+#'   quick_annotated <- quickcode(
+#'     data = paragraphs,
+#'     topic = c("Anatomy", "Behaviour", "Habitat", "Conservation")
+#'   )
+#' }
+#'
 #' \dontrun{
-#' texts <- c("I love this product", "Worst purchase ever", "Okay I guess")
-#' result <- quickcode(
-#'   texts,
-#'   sentiment = c("positive", "neutral", "negative")
+#' # Resume coding
+#' quick_annotated <- quickcode(data = quick_annotated)
+#'
+#' # Compare two versions of each paragraph, with notes, no delay
+#' comparison <- quickcode(
+#'   data = paragraphs,
+#'   comparison = paragraphs_new,
+#'   content_changed = c("Unchanged", "Minor changes", "Shortened", "Lengthened"),
+#'   notes = TRUE,
+#'   advance_delay = 0
 #' )
 #' }
 #'

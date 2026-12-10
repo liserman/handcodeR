@@ -46,8 +46,9 @@ coding. Supplying any of \code{pre}, \code{post},
 \code{FALSE} to \code{TRUE}; without them, context is taken from the
 neighbouring rows.}
 
-\item{missing}{Character vector of labels for missing/not-applicable
-values. Default \code{c("Not applicable")}.}
+\item{missing}{Character vector of one or more labels for
+missing/not-applicable values, shown in gray and returned as
+\code{_label_}. Default \code{c("Not applicable")}.}
 
 \item{pre}{Optional character vector of texts to prepend as context
 (one per row). Turns context on automatically when
@@ -78,7 +79,9 @@ directory must already exist. \code{FALSE} is accepted as a synonym
 for \code{NULL}.}
 
 \item{notes}{Logical. If \code{TRUE}, show a free-text notes input
-in the UI. Default \code{FALSE}.}
+in the UI and add a \code{notes} column to the output. Only needed
+when starting; on resume it is taken from \code{data}. Default
+\code{FALSE}.}
 
 \item{keyboard_shortcuts}{Logical. If \code{TRUE}, keys \code{1}-\code{9}
 cycle through the radio choices of the variable at that position
@@ -96,15 +99,106 @@ A data frame containing the original texts plus one factor
 \description{
 Launch a Shiny app for hand-coding texts into one or more categorial
 classification variables. Each variable is defined by name and its
-set of allowed categories passed via \code{...}.
+set of allowed categories passed via \code{...}. The app returns a data
+frame of the texts with their annotations.
+}
+\details{
+The workflow follows a simple rule:
+\enumerate{
+  \item To start coding, provide a character vector of texts as
+    \code{data} and one or more named character vectors of categories.
+    Code as much as you like and return the result via
+    \code{Save and Exit}.
+  \item To resume coding, provide the data frame returned by your last
+    call as \code{data}. Categories and options such as \code{notes} are
+    taken from that data frame.
+}
+
+\code{Space} goes to the previous and \code{Enter} to the next text.
+Already coded rows show their previous coding, new rows default to
+\code{""}. On the last row, \code{Enter} keeps you there. Selections are
+saved continuously.
+
+Missing categories are shown in gray and returned with a leading and
+trailing underscore, e.g. \code{"_Not applicable_"}.
+
+However the app is closed (\code{Save and Exit}, closing the browser tab
+or losing the connection to R), the annotated data is returned to the R
+session, so always assign the call to an object.
 }
 \examples{
-\dontrun{
-texts <- c("I love this product", "Worst purchase ever", "It's okay")
-result <- handcode(
-  texts,
-  sentiment = c("positive", "neutral", "negative")
+# Paragraphs to annotate. The README downloads the full Wikipedia
+# article on wombats via archiveRetriever.
+paragraphs <- c(
+  "Wombats are short-legged, muscular quadrupedal marsupials.",
+  "They are about 1 m in length with small, stubby tails.",
+  "Wombats dig extensive burrow systems with their rodent-like teeth.",
+  "The northern hairy-nosed wombat is critically endangered."
 )
+paragraphs_new <- c(
+  "Wombats are short-legged, muscular quadrupedal marsupials native to Australia.",
+  "They are about 1 m in length with small, stubby tails.",
+  "Wombats dig burrows.",
+  "The northern hairy-nosed wombat is critically endangered."
+)
+
+# Start coding two variables
+if (interactive()) {
+  annotated <- handcode(
+    data = paragraphs,
+    topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
+    numbers = c("Yes", "No")
+  )
+}
+
+\dontrun{
+# Resume coding
+annotated <- handcode(data = annotated)
+
+# Show previous and next paragraph as context
+annotated <- handcode(
+  data = paragraphs,
+  topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
+  numbers = c("Yes", "No"),
+  context = TRUE
+)
+
+# Custom context
+previous <- c("", paragraphs[-length(paragraphs)])
+subsequent <- c(paragraphs[-1], "")
+annotated <- handcode(
+  data = paragraphs,
+  topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
+  numbers = c("Yes", "No"),
+  pre = previous,
+  post = subsequent
+)
+
+# Compare two versions of each paragraph, with notes
+comparison <- handcode(
+  data = paragraphs,
+  comparison = paragraphs_new,
+  content_changed = c("Unchanged", "Minor changes", "Shortened", "Lengthened"),
+  notes = TRUE
+)
+
+# Several missing categories
+annotated <- handcode(
+  data = paragraphs,
+  topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
+  numbers = c("Yes", "No"),
+  missing = c("Not applicable", "Undecided")
+)
+
+# Save snapshots to an existing folder and resume from one
+annotated <- handcode(
+  data = paragraphs,
+  topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
+  numbers = c("Yes", "No"),
+  snapshot_dir = "my_saves"
+)
+load("my_saves/paragraphs_snapshot_1714387234.RData")
+annotated <- handcode(data = paragraphs)
 }
 
 }

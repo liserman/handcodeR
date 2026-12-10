@@ -32,7 +32,6 @@ Useful links:
 
 Authors:
 \itemize{
-  \item Lukas Isermann \email{lukas.isermann@uni-mannheim.de} (\href{https://orcid.org/0000-0002-7195-9302}{ORCID})
   \item Dennis Klingenspohr \email{dennis.klingenspohr@gmail.com} (\href{https://orcid.org/0009-0000-7876-5634}{ORCID})
 }
 
