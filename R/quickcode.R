@@ -409,7 +409,7 @@ quickcode <- function(data, ..., start = "first_empty", randomize = FALSE,
     shiny::div(class = "current-text", shiny::htmlOutput("current_text")),
     shiny::uiOutput("context_after")
   )
-  .build_app_shell(app_data, "QuickcodeR", body_slot,
+  .build_app_shell(app_data, "quickcodeR", body_slot,
     shiny::uiOutput("quickcode_panel"),
     extra_styles = .quickcode_styles(),
     keyboard_script = .build_quickcode_keyboard_script(app_data)
@@ -516,7 +516,7 @@ quickcode <- function(data, ..., start = "first_empty", randomize = FALSE,
   )
   # Both style sets are required: quickcode for the button grid, comparison for the two-column
   # layout divider. The button grid itself is identical in either mode.
-  .build_app_shell(app_data, "QuickcodeR", body_slot,
+  .build_app_shell(app_data, "quickcodeR", body_slot,
     shiny::uiOutput("quickcode_panel"),
     extra_styles = shiny::tagList(.quickcode_styles(), .comparison_styles()),
     keyboard_script = .build_quickcode_keyboard_script(app_data)
