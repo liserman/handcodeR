@@ -65,7 +65,7 @@ test_that(".build_categorial_ui returns a shiny tag or tag list", {
   expect_true(inherits(result, "shiny.tag") || inherits(result, "shiny.tag.list"))
 })
 
-test_that(".build_categorial_ui HTML contains handcodeR - Categorial title", {
+test_that(".build_categorial_ui HTML contains handcodeR title", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
   html <- paste(as.character(handcodeR:::.build_categorial_ui(app_data)), collapse = "")
   expect_true(grepl("Categorial", html, fixed = TRUE))

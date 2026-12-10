@@ -288,7 +288,7 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
     shiny::uiOutput("context_after")
   )
   .build_app_shell(
-    app_data, "handcodeR - Categorial", body_slot,
+    app_data, "handcodeR", body_slot,
     shiny::uiOutput("classification_panels"),
     keyboard_script = if (isTRUE(app_data$keyboard_shortcuts)) .build_cat_keyboard_script(app_data) else NULL
   )
@@ -336,7 +336,7 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
       )
     )
   )
-  .build_app_shell(app_data, "handcodeR - Comparison", body_slot,
+  .build_app_shell(app_data, "handcodeR", body_slot,
     shiny::uiOutput("classification_panels"),
     extra_styles = .comparison_styles(),
     keyboard_script = if (isTRUE(app_data$keyboard_shortcuts)) .build_cat_keyboard_script(app_data) else NULL
