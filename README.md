@@ -100,9 +100,10 @@ The workflow of the package follows a simple rule:
     `quickcode()`). Hand code as much data as you would like and return
     the output data frame via the `Save and Exit`-button.
 
-2.  If you want to resume coding that you have already been working on,
-    continue the coding with the same function by providing the data
-    frame you received as output from your last call as `data` input.
+2.  If you want to resume a coding process that you have already been
+    working on, continue the coding with the same function by providing
+    the data frame you received as output from your last call as `data`
+    input.
 
 ### Example data
 
@@ -221,7 +222,7 @@ your data.
 | Argument | Default | Description |
 |----|----|----|
 | `data` | — | Character vector of texts, or a data frame returned by a previous `handcode()` call to resume coding. |
-| `...` | — | One or more named character vectors. Each name becomes a variable, each vector its categories. |
+| `...` | — | One or more named character vectors. Each name becomes a variable, each vector its categories (for example see below). |
 | `start` | `"first_empty"` | Row to start at. A row number, `"first_empty"` (first row not yet fully coded) or `"all_empty"` (only uncoded rows, in their original order). |
 | `randomize` | `FALSE` | If `TRUE`, uncoded rows are shown in random order. The output keeps the original row order. |
 | `context` | `FALSE` | `TRUE` always shows the previous and next text, `FALSE` never, `"FLEX"` adds a checkbox to toggle context while coding. |
@@ -232,8 +233,8 @@ your data.
 | `pre_comparison` | `NULL` | Custom previous text per row for `comparison`. Turns context on automatically. |
 | `post_comparison` | `NULL` | Custom next text per row for `comparison`. Turns context on automatically. |
 | `snapshot_dir` | `NULL` | Path to an existing folder. Adds a `Save Snapshot` button that writes `.RData` files there. |
-| `notes` | `FALSE` | If `TRUE`, adds a notes field and a `notes` column to the output. |
-| `keyboard_shortcuts` | `FALSE` | If `TRUE`, keys `1`-`9` cycle through the categories of the variable at that position (max. 9 variables). |
+| `notes` | `FALSE` | If `TRUE`, adds a notes field to the shiny app and a `notes` column to the output. |
+| `keyboard_shortcuts` | `FALSE` | If `TRUE`, keys `1`-`9` cycle through the categories of the variable at that position (limited to 9 variables). |
 
 ### quickcode
 
@@ -263,13 +264,15 @@ itself, so that the bottom row is always `1`-`2`-`3`:
     [Option 1]  [Option 2]  [Option 3]  [Option 4]  [Option 5]
         [1]         [2]         [3]         [4]         [5]
 
-                  --- Textbox ---
+              --- Textbox ---
     [Option 1]  [Option 2]  [Option 3]
         [7]         [8]         [9]
     [Option 4]  [Option 5]  [Option 6]
         [4]         [5]         [6]
     [Option 7]  [Option 8]  [Option 9]
         [1]         [2]         [3]
+                [NA Value] 
+                    [0]
 
 `quickcode()` takes between two and nine categories. The missing
 category sits below the buttons and is always coded with the key `0`.
@@ -375,10 +378,10 @@ By default, `handcode()` and `quickcode()` use the first line in the
 input data that has not been annotated yet as start value. However, the
 option `start` allows users to specify with which observation they want
 to start their coding process by providing its row number,
-e.g. `start = 5`. If we have not yet annotated lines of data that lie
-between already coded lines of data, you can also specify
-`start = "all_empty"` to annotate all lines that have not been coded yet
-in the order in which they appear.
+e.g. `start = 5` for starting at the fith row. If we have not yet annotated
+lines of data that lie between already coded lines of data, you can also 
+specify `start = "all_empty"` to annotate all lines that have not been
+coded yet in the order in which they appear.
 
 Sometimes, we explicitly want to display texts in a random order to rule
 out that the context of a text within the larger body of texts
@@ -449,7 +452,7 @@ If you additionally want to save your progress to disk while coding, you
 can provide the path to an existing folder as `snapshot_dir`. The app
 then displays a `Save Snapshot` button, which writes a time-stamped
 `.RData` file of your current annotations to that folder without closing
-the app. The folder is never created automatically.
+the app.
 
 ``` r
 annotated <- handcode(
