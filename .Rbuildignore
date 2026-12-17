@@ -3,3 +3,5 @@
 ^README\.Rmd$
 ^cran-comments\.md$
 ^\.gitignore$
+^\.Rproj\.user$
+^\.github$
