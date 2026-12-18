@@ -134,12 +134,7 @@ NULL
   }
 }
 
-.check_comparison_args <- function(comparison, data) {
-  # Only called on the char-vector path; df sessions carry the comparison column already.
-  if (is.null(comparison)) stop("comparison must be provided when data is a character vector.")
-  if (!is.character(comparison)) stop("comparison must be a character vector.")
-  if (length(comparison) != length(data)) stop("comparison must have the same length as data.")
-}
+
 
 .check_comparison_col <- function(data) {
   # Separate from .check_comparison_args because df resume sessions don't re-pass the vector.
@@ -156,8 +151,8 @@ NULL
   }
 }
 
-.check_compare_session <- function(interactive_mode, data, text1, text2) {
-  if (!interactive_mode) stop("handcode_compare() can only be used in an interactive R session.")
+.check_compare_session <- function(interactive_mode, data, text1, text2, fn = "handcode_compare") {
+  if (!interactive_mode) stop(fn, "() can only be used in an interactive R session.")
   if (!is.null(data) && (!is.null(text1) || !is.null(text2))) {
     stop("provide either data (to resume) or text1 and text2 (to start), not both.")
   }
@@ -167,7 +162,7 @@ NULL
     if (length(text1) != length(text2)) stop("text1 and text2 must have the same length.")
   } else {
     if (!is.data.frame(data)) {
-      stop("data must be a data frame from a previous handcode_compare() session. To start, use text1 and text2.")
+      stop("data must be a data frame from a previous ", fn, "() session. To start, use text1 and text2.")
     }
     if (!all(c("text1", "text2") %in% names(data))) stop("data must contain text1 and text2 columns.")
     if (!is.character(data$text1) || !is.character(data$text2)) stop("text1 and text2 columns must contain character data.")
@@ -457,8 +452,8 @@ NULL
 }
 
 .setup_comparison_outputs <- function(output, values) {
-  # Renders the second text channel and its before/after context. Shared by categorial-comparison
-  # and quickcode-comparison servers since the two channels behave identically across modes.
+  # Renders the second text channel and its before/after context. Shared by handcode_compare()
+  # and quickcode_compare() servers since the two channels behave identically across modes.
   output$comparison_text <- shiny::renderUI({
     shiny::HTML(as.character(values$data$comparison[values$counter]))
   })
@@ -593,14 +588,6 @@ NULL
     }
   }
   data
-}
-
-.rename_comparison_context_columns <- function(df) {
-  # Comparison context columns surface in output under the pre_comparison/post_comparison
-  # argument names, mirroring how .gen_output renames before/after to pre/post.
-  if ("before_comparison" %in% names(df)) names(df)[names(df) == "before_comparison"] <- "pre_comparison"
-  if ("after_comparison" %in% names(df)) names(df)[names(df) == "after_comparison"] <- "post_comparison"
-  df
 }
 
 #' @noRd

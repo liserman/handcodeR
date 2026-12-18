@@ -47,6 +47,19 @@ test_that(".build_app_shell HTML omits save_snapshot button when save_loc is NUL
   expect_false(grepl("id=\"save_snapshot\"", html, fixed = TRUE))
 })
 
+test_that(".build_app_shell HTML contains the notes textarea when notes = TRUE", {
+  app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")), notes = TRUE)
+  html <- paste(as.character(handcodeR:::.build_app_shell(app_data, "T", shiny::div(), shiny::div())), collapse = "")
+  expect_true(grepl("id=\"note_text\"", html, fixed = TRUE))
+  expect_true(grepl("Add a note for this entry...", html, fixed = TRUE))
+})
+
+test_that(".build_app_shell HTML omits the notes textarea when notes = FALSE", {
+  app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")), notes = FALSE)
+  html <- paste(as.character(handcodeR:::.build_app_shell(app_data, "T", shiny::div(), shiny::div())), collapse = "")
+  expect_false(grepl("id=\"note_text\"", html, fixed = TRUE))
+})
+
 test_that(".build_app_shell embeds the supplied title", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
   html <- as.character(handcodeR:::.build_app_shell(app_data, "My Custom Title", shiny::div(), shiny::div()))
@@ -69,6 +82,19 @@ test_that(".build_categorial_ui HTML contains handcodeR title", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
   html <- paste(as.character(handcodeR:::.build_categorial_ui(app_data)), collapse = "")
   expect_true(grepl("<h2>handcodeR</h2>", html, fixed = TRUE))
+})
+
+test_that(".build_categorial_ui embeds the numeric key script when keyboard_shortcuts = TRUE", {
+  app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
+  app_data$keyboard_shortcuts <- TRUE
+  html <- paste(as.character(handcodeR:::.build_categorial_ui(app_data)), collapse = "")
+  expect_true(grepl("numericVars", html, fixed = TRUE))
+})
+
+test_that(".build_categorial_ui omits the numeric key script when keyboard_shortcuts = FALSE", {
+  app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
+  html <- paste(as.character(handcodeR:::.build_categorial_ui(app_data)), collapse = "")
+  expect_false(grepl("numericVars", html, fixed = TRUE))
 })
 
 # ============================================================================ #
@@ -112,16 +138,30 @@ test_that(".build_comparison_ui returns a shiny tag or tag list", {
   expect_true(inherits(result, "shiny.tag") || inherits(result, "shiny.tag.list"))
 })
 
-test_that(".build_comparison_ui HTML contains Comparison title", {
+test_that(".build_comparison_ui HTML contains Text 1 and Text 2 labels", {
   app_data <- make_app_data(mode = "comparison", n = 2, vars = list(cat1 = c("A", "B")))
   html <- paste(as.character(handcodeR:::.build_comparison_ui(app_data)), collapse = "")
-  expect_true(grepl("Comparison", html, fixed = TRUE))
+  expect_true(grepl("Text 1", html, fixed = TRUE))
+  expect_true(grepl("Text 2", html, fixed = TRUE))
 })
 
 test_that(".build_comparison_ui HTML contains comparison-col CSS class", {
   app_data <- make_app_data(mode = "comparison", n = 2, vars = list(cat1 = c("A", "B")))
   html <- paste(as.character(handcodeR:::.build_comparison_ui(app_data)), collapse = "")
   expect_true(grepl("comparison-col", html, fixed = TRUE))
+})
+
+test_that(".build_comparison_ui embeds the numeric key script when keyboard_shortcuts = TRUE", {
+  app_data <- make_app_data(mode = "comparison", n = 2, vars = list(cat1 = c("A", "B")))
+  app_data$keyboard_shortcuts <- TRUE
+  html <- paste(as.character(handcodeR:::.build_comparison_ui(app_data)), collapse = "")
+  expect_true(grepl("numericVars", html, fixed = TRUE))
+})
+
+test_that(".build_comparison_ui omits the numeric key script when keyboard_shortcuts = FALSE", {
+  app_data <- make_app_data(mode = "comparison", n = 2, vars = list(cat1 = c("A", "B")))
+  html <- paste(as.character(handcodeR:::.build_comparison_ui(app_data)), collapse = "")
+  expect_false(grepl("numericVars", html, fixed = TRUE))
 })
 
 # ============================================================================ #
@@ -269,6 +309,13 @@ test_that(".build_quickcode_comparison_ui HTML contains quickcodeR title and com
   html <- paste(as.character(handcodeR:::.build_quickcode_comparison_ui(app_data)), collapse = "")
   expect_true(grepl("<h2>quickcodeR</h2>", html, fixed = TRUE))
   expect_true(grepl("comparison-col", html, fixed = TRUE))
+})
+
+test_that(".build_quickcode_comparison_ui HTML contains Text 1 and Text 2 labels", {
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 2, vars = list(lr = c("L", "R")))
+  html <- paste(as.character(handcodeR:::.build_quickcode_comparison_ui(app_data)), collapse = "")
+  expect_true(grepl("Text 1", html, fixed = TRUE))
+  expect_true(grepl("Text 2", html, fixed = TRUE))
 })
 
 test_that(".run_quickcode_comparison_app calls shiny::runApp once", {

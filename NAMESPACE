@@ -3,4 +3,5 @@
 export(handcode)
 export(handcode_compare)
 export(quickcode)
+export(quickcode_compare)
 importFrom(stats,setNames)

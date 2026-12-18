@@ -13,6 +13,18 @@ make_text_df <- function(n = 5, with_comparison = FALSE) {
   df
 }
 
+# User-facing compare format as returned by handcode_compare()/quickcode_compare():
+# text1/text2, one factor column per variable, optional pre1/post1/pre2/post2.
+make_compare_df <- function(n = 3, vars = list(cat1 = c("A", "B")), context = FALSE) {
+  df <- data.frame(text1 = make_text_vec(n), text2 = paste0("comp", seq_len(n)),
+                   stringsAsFactors = FALSE)
+  for (v in names(vars)) df[[v]] <- factor("", levels = c("", "_Not applicable_", vars[[v]]))
+  if (context) {
+    df$pre1 <- c("", df$text1[-n]); df$post1 <- c(df$text1[-1], "")
+    df$pre2 <- c("", df$text2[-n]); df$post2 <- c(df$text2[-1], "")
+  }
+  df
+}
 
 # ============================================================================ #
 # App_data builder                                                             #
@@ -22,14 +34,14 @@ make_text_df <- function(n = 5, with_comparison = FALSE) {
 # ============================================================================ #
 
 make_app_data <- function(
-  mode           = "categorial",
-  n              = 3,
-  vars           = list(cat1 = c("A", "B")),
-  context        = FALSE,
-  missing        = "Not applicable",
-  notes          = FALSE,
-  save_loc       = NULL,
-  start_val      = 1L
+    mode           = "categorial",
+    n              = 3,
+    vars           = list(cat1 = c("A", "B")),
+    context        = FALSE,
+    missing        = "Not applicable",
+    notes          = FALSE,
+    save_loc       = NULL,
+    start_val      = 1L
 ) {
   texts <- make_text_vec(n)
   df <- data.frame(texts = texts, stringsAsFactors = FALSE)

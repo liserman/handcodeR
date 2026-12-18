@@ -179,8 +179,8 @@ test_that(".prepare_data generates before/after context from neighbours", {
 test_that(".prepare_data uses caller-supplied pre/post over neighbour generation", {
   df <- data.frame(texts = c("a", "b"), stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = 1, randomize = FALSE, context = TRUE,
-    pre = c("X", "Y"), post = c("P", "Q")
+                                      start = 1, randomize = FALSE, context = TRUE,
+                                      pre = c("X", "Y"), post = c("P", "Q")
   )
   expect_equal(result$data$before, c("X", "Y"))
   expect_equal(result$data$after, c("P", "Q"))
@@ -223,8 +223,8 @@ test_that(".prepare_data numeric start sets start_val", {
 test_that(".prepare_data first_empty finds first uncoded row", {
   df <- data.frame(texts = c("a", "b", "c"), cat1 = c("X", "", ""), stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = "first_empty", randomize = FALSE,
-    context = FALSE, pre = NULL, post = NULL
+                                      start = "first_empty", randomize = FALSE,
+                                      context = FALSE, pre = NULL, post = NULL
   )
   expect_equal(result$start_val, 2L)
 })
@@ -232,8 +232,8 @@ test_that(".prepare_data first_empty finds first uncoded row", {
 test_that(".prepare_data all_empty filters to uncoded rows only", {
   df <- data.frame(texts = c("a", "b", "c"), cat1 = c("X", "", ""), stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = "all_empty", randomize = FALSE,
-    context = FALSE, pre = NULL, post = NULL
+                                      start = "all_empty", randomize = FALSE,
+                                      context = FALSE, pre = NULL, post = NULL
   )
   expect_equal(nrow(result$data), 2L)
 })
@@ -241,8 +241,8 @@ test_that(".prepare_data all_empty filters to uncoded rows only", {
 test_that(".prepare_data original_data preserves all rows after all_empty filter", {
   df <- data.frame(texts = c("a", "b", "c"), cat1 = c("X", "", ""), stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = "all_empty", randomize = FALSE,
-    context = FALSE, pre = NULL, post = NULL
+                                      start = "all_empty", randomize = FALSE,
+                                      context = FALSE, pre = NULL, post = NULL
   )
   expect_equal(nrow(result$original_data), 3L)
 })
@@ -259,8 +259,8 @@ test_that(".prepare_data detects class_cols correctly", {
 test_that(".prepare_data extra_exclude removes columns from class_cols", {
   df <- data.frame(texts = "a", cat1 = "A", comparison = "c", stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = 1, randomize = FALSE, context = FALSE,
-    pre = NULL, post = NULL, extra_exclude = "comparison"
+                                      start = 1, randomize = FALSE, context = FALSE,
+                                      pre = NULL, post = NULL, extra_exclude = "comparison"
   )
   expect_false("comparison" %in% result$class_cols)
 })
@@ -281,11 +281,41 @@ test_that(".prepare_data randomize keeps coded rows in front and starts at first
   expect_equal(result$start_val, 2L)
 })
 
+test_that(".prepare_data excludes leftover pre/post columns from class_cols when context = FALSE", {
+  df <- data.frame(
+    texts = c("a", "b", "c"), pre = c("", "a", "b"), post = c("b", "c", ""),
+    cat1 = c("X", "", ""), stringsAsFactors = FALSE
+  )
+  result <- handcodeR:::.prepare_data(df,
+                                      start = "first_empty", randomize = FALSE,
+                                      context = FALSE, pre = NULL, post = NULL
+  )
+  expect_equal(result$class_cols, "cat1")
+  expect_equal(result$start_val, 2L)
+})
+
+test_that(".prepare_app_data excludes leftover pre_comparison/post_comparison from class_cols", {
+  df <- data.frame(
+    texts = c("a", "b", "c"), comparison = c("x", "y", "z"),
+    pre_comparison = c("", "x", "y"), post_comparison = c("y", "z", ""),
+    stringsAsFactors = FALSE
+  )
+  df$cat1 <- factor(c("A", "", ""), levels = c("", "_Not applicable_", "A", "B"))
+  result <- handcodeR:::.prepare_app_data(
+    df, arg_list = list(), missing = "Not applicable",
+    has_comparison = TRUE, comparison = NULL,
+    start = "first_empty", randomize = FALSE, context = FALSE,
+    pre = NULL, post = NULL, pre_comparison = NULL, post_comparison = NULL
+  )
+  expect_equal(result$prepared_data$class_cols, "cat1")
+  expect_equal(result$prepared_data$start_val, 2L)
+})
+
 test_that(".prepare_data extra_exclude with non-existent column is a no-op", {
   df <- data.frame(texts = "a", cat1 = "A", stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df,
-    start = 1, randomize = FALSE, context = FALSE,
-    pre = NULL, post = NULL, extra_exclude = "nonexistent"
+                                      start = 1, randomize = FALSE, context = FALSE,
+                                      pre = NULL, post = NULL, extra_exclude = "nonexistent"
   )
   expect_true("cat1" %in% result$class_cols)
 })
@@ -405,6 +435,21 @@ test_that(".gen_output with empty notes creates the notes column", {
   expect_true("notes" %in% names(result))
 })
 
+test_that(".gen_output keeps existing notes for rows outside current_ids", {
+  # Resumed session with a notes column; only row 2 was in this session (e.g. all_empty).
+  original <- data.frame(
+    texts = c("a", "b"), cat1 = c("X", ""), notes = c("old note", ""), id = 1:2,
+    stringsAsFactors = FALSE
+  )
+  result <- handcodeR:::.gen_output(
+    original,
+    current_ids = 2L,
+    annotations = list(cat1 = "Y"),
+    notes = "new note"
+  )
+  expect_equal(result$notes, c("old note", "new note"))
+})
+
 test_that(".gen_output without notes adds no notes column", {
   original <- data.frame(texts = "a", cat1 = "", id = 1L, stringsAsFactors = FALSE)
   result <- handcodeR:::.gen_output(original, 1L, list(cat1 = "X"))
@@ -465,8 +510,8 @@ test_that(".quickcode_button_ids lists one id per level plus missing, sanitized"
 test_that(".init_comparison_context context=FALSE adds no comparison context columns", {
   df <- make_text_df(3, with_comparison = TRUE)
   result <- handcodeR:::.init_comparison_context(df,
-    context = FALSE,
-    pre_comparison = NULL, post_comparison = NULL
+                                                 context = FALSE,
+                                                 pre_comparison = NULL, post_comparison = NULL
   )
   expect_false("before_comparison" %in% names(result))
   expect_false("after_comparison" %in% names(result))
@@ -475,8 +520,8 @@ test_that(".init_comparison_context context=FALSE adds no comparison context col
 test_that(".init_comparison_context context=TRUE auto-fills before/after from neighbours", {
   df <- make_text_df(3, with_comparison = TRUE)
   result <- handcodeR:::.init_comparison_context(df,
-    context = TRUE,
-    pre_comparison = NULL, post_comparison = NULL
+                                                 context = TRUE,
+                                                 pre_comparison = NULL, post_comparison = NULL
   )
   expect_equal(result$before_comparison, c("", df$comparison[1:2]))
   expect_equal(result$after_comparison, c(df$comparison[2:3], ""))
@@ -487,8 +532,8 @@ test_that(".init_comparison_context restores pre_comparison/post_comparison from
   df$pre_comparison <- c("old_p1", "old_p2", "old_p3")
   df$post_comparison <- c("old_q1", "old_q2", "old_q3")
   result <- handcodeR:::.init_comparison_context(df,
-    context = TRUE,
-    pre_comparison = NULL, post_comparison = NULL
+                                                 context = TRUE,
+                                                 pre_comparison = NULL, post_comparison = NULL
   )
   expect_equal(result$before_comparison, c("old_p1", "old_p2", "old_p3"))
   expect_equal(result$after_comparison, c("old_q1", "old_q2", "old_q3"))
@@ -501,8 +546,8 @@ test_that(".init_comparison_context caller-supplied pre/post take precedence", {
   pre <- c("P1", "P2", "P3")
   pst <- c("Q1", "Q2", "Q3")
   result <- handcodeR:::.init_comparison_context(df,
-    context = TRUE,
-    pre_comparison = pre, post_comparison = pst
+                                                 context = TRUE,
+                                                 pre_comparison = pre, post_comparison = pst
   )
   expect_equal(result$before_comparison, pre)
   expect_equal(result$after_comparison, pst)
@@ -511,8 +556,8 @@ test_that(".init_comparison_context caller-supplied pre/post take precedence", {
 test_that(".init_comparison_context single-row: boundary columns are empty strings", {
   df <- make_text_df(1, with_comparison = TRUE)
   result <- handcodeR:::.init_comparison_context(df,
-    context = TRUE,
-    pre_comparison = NULL, post_comparison = NULL
+                                                 context = TRUE,
+                                                 pre_comparison = NULL, post_comparison = NULL
   )
   expect_equal(result$before_comparison, "")
   expect_equal(result$after_comparison, "")
@@ -521,8 +566,8 @@ test_that(".init_comparison_context single-row: boundary columns are empty strin
 test_that(".init_comparison_context context=FLEX triggers auto-fill", {
   df <- make_text_df(3, with_comparison = TRUE)
   result <- handcodeR:::.init_comparison_context(df,
-    context = "FLEX",
-    pre_comparison = NULL, post_comparison = NULL
+                                                 context = "FLEX",
+                                                 pre_comparison = NULL, post_comparison = NULL
   )
   expect_true("before_comparison" %in% names(result))
 })
@@ -531,57 +576,116 @@ test_that(".init_comparison_context errors when pre_comparison has wrong length"
   df <- make_text_df(3, with_comparison = TRUE)
   expect_error(
     handcodeR:::.init_comparison_context(df,
-      context = TRUE,
-      pre_comparison = c("a"), post_comparison = NULL
+                                         context = TRUE,
+                                         pre_comparison = c("a"), post_comparison = NULL
     ),
     "pre_comparison must have the same length as data"
   )
 })
 
 # ============================================================================ #
-# Data Prep: .rename_comparison_context_columns                                #
+# Compare: .compare_input_to_internal                                          #
 # ---------------------------------------------------------------------------- #
-# Renames runtime-only comparison context columns to pre_comparison/post_comparison. #
+# Maps user-facing text1/text2/pre1/post1/pre2/post2 to internal names.        #
 # ============================================================================ #
 
-test_that(".rename_comparison_context_columns renames both context columns", {
+test_that(".compare_input_to_internal renames all six user-facing columns", {
+  df <- make_compare_df(context = TRUE)
+  result <- handcodeR:::.compare_input_to_internal(df)
+  expect_true(all(c("texts", "comparison", "pre", "post", "pre_comparison", "post_comparison")
+                  %in% names(result)))
+  expect_false(any(c("text1", "text2", "pre1", "post1", "pre2", "post2") %in% names(result)))
+  expect_equal(result$texts, df$text1)
+  expect_equal(result$comparison, df$text2)
+  expect_equal(result$pre_comparison, df$pre2)
+})
+
+test_that(".compare_input_to_internal puts texts first even if text1 was not first", {
+  df <- make_compare_df()
+  df <- df[c("cat1", setdiff(names(df), "cat1"))]
+  result <- handcodeR:::.compare_input_to_internal(df)
+  expect_equal(names(result)[1], "texts")
+  expect_no_error(handcodeR:::.check_data_first_col(result))
+})
+
+test_that(".compare_input_to_internal leaves classification and notes columns untouched", {
+  df <- make_compare_df()
+  df$notes <- c("n1", "", "")
+  result <- handcodeR:::.compare_input_to_internal(df)
+  expect_identical(result$cat1, df$cat1)
+  expect_identical(result$notes, df$notes)
+})
+
+# ============================================================================ #
+# Compare: .rename_compare_output_columns                                      #
+# ---------------------------------------------------------------------------- #
+# Maps internal names back to text1/text2/pre1/post1/pre2/post2 on output.     #
+# ============================================================================ #
+
+test_that(".rename_compare_output_columns renames texts, comparison and all context columns", {
   df <- data.frame(
-    texts = "a", before_comparison = "x", after_comparison = "y",
+    texts = "a", comparison = "x", cat1 = "A", pre = "p", post = "q",
+    before_comparison = "bp", after_comparison = "bq", stringsAsFactors = FALSE
+  )
+  result <- handcodeR:::.rename_compare_output_columns(df)
+  expect_equal(result$text1, "a")
+  expect_equal(result$text2, "x")
+  expect_equal(result$pre1, "p")
+  expect_equal(result$post1, "q")
+  expect_equal(result$pre2, "bp")
+  expect_equal(result$post2, "bq")
+  expect_false(any(c("texts", "comparison", "pre", "post",
+                     "before_comparison", "after_comparison") %in% names(result)))
+})
+
+test_that(".rename_compare_output_columns renames leftover pre_comparison/post_comparison", {
+  # Resume with context = FALSE: the columns are never converted to before_/after_comparison.
+  df <- data.frame(
+    texts = "a", comparison = "x", pre_comparison = "p", post_comparison = "q",
     stringsAsFactors = FALSE
   )
-  result <- handcodeR:::.rename_comparison_context_columns(df)
-  expect_false("before_comparison" %in% names(result))
-  expect_false("after_comparison" %in% names(result))
-  expect_equal(result$pre_comparison, "x")
-  expect_equal(result$post_comparison, "y")
+  result <- handcodeR:::.rename_compare_output_columns(df)
+  expect_equal(result$pre2, "p")
+  expect_equal(result$post2, "q")
+  expect_false(any(c("pre_comparison", "post_comparison") %in% names(result)))
 })
 
-test_that(".rename_comparison_context_columns renames only before_comparison when present alone", {
-  df <- data.frame(texts = "a", before_comparison = "x", stringsAsFactors = FALSE)
-  result <- handcodeR:::.rename_comparison_context_columns(df)
-  expect_false("before_comparison" %in% names(result))
-  expect_equal(result$pre_comparison, "x")
+test_that(".rename_compare_output_columns puts text1 and text2 first", {
+  df <- data.frame(cat1 = "A", texts = "a", notes = "n", comparison = "x", stringsAsFactors = FALSE)
+  result <- handcodeR:::.rename_compare_output_columns(df)
+  expect_equal(names(result)[1:2], c("text1", "text2"))
 })
 
-test_that(".rename_comparison_context_columns renames only after_comparison when present alone", {
-  df <- data.frame(texts = "a", after_comparison = "y", stringsAsFactors = FALSE)
-  result <- handcodeR:::.rename_comparison_context_columns(df)
-  expect_false("after_comparison" %in% names(result))
-  expect_equal(result$post_comparison, "y")
+test_that(".rename_compare_output_columns leaves classification and notes columns untouched", {
+  df <- data.frame(texts = "a", comparison = "x", cat1 = "A", notes = "n", stringsAsFactors = FALSE)
+  result <- handcodeR:::.rename_compare_output_columns(df)
+  expect_equal(result$cat1, "A")
+  expect_equal(result$notes, "n")
 })
 
-test_that(".rename_comparison_context_columns returns df unchanged when neither column present", {
-  df <- data.frame(texts = "a", cat1 = "X", stringsAsFactors = FALSE)
-  expect_identical(handcodeR:::.rename_comparison_context_columns(df), df)
+test_that("compare input/output mapping round-trips column names", {
+  df <- make_compare_df(context = TRUE)
+  df$notes <- ""
+  back <- handcodeR:::.rename_compare_output_columns(handcodeR:::.compare_input_to_internal(df))
+  expect_setequal(names(back), names(df))
+  expect_equal(names(back)[1:2], c("text1", "text2"))
 })
 
-test_that(".rename_comparison_context_columns leaves standard before/after columns intact", {
-  df <- data.frame(
-    texts = "a", before = "x", after = "y",
-    before_comparison = "p", after_comparison = "q",
+test_that(".gen_output with .rename_compare_output_columns yields pre1/post1/pre2/post2", {
+  original <- data.frame(
+    texts = "a", comparison = "x", cat1 = "", id = 1L,
+    before = "p", after = "q", before_comparison = "bp", after_comparison = "bq",
     stringsAsFactors = FALSE
   )
-  result <- handcodeR:::.rename_comparison_context_columns(df)
-  expect_true("before" %in% names(result))
-  expect_true("after" %in% names(result))
+  result <- handcodeR:::.gen_output(
+    original, 1L, list(cat1 = "A"),
+    extra_cleanup_function = handcodeR:::.rename_compare_output_columns
+  )
+  expect_equal(names(result)[1:2], c("text1", "text2"))
+  expect_equal(result$cat1, "A")
+  expect_equal(result$pre1, "p")
+  expect_equal(result$post1, "q")
+  expect_equal(result$pre2, "bp")
+  expect_equal(result$post2, "bq")
+  expect_false("id" %in% names(result))
 })

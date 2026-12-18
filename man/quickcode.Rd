@@ -13,9 +13,6 @@ quickcode(
   missing = c("Not applicable"),
   pre = NULL,
   post = NULL,
-  comparison = NULL,
-  pre_comparison = NULL,
-  post_comparison = NULL,
   snapshot_dir = NULL,
   notes = FALSE,
   advance_delay = 0.7
@@ -43,8 +40,7 @@ order. Default \code{FALSE}.}
 \item{context}{Context display mode. \code{TRUE} always shows the
 preceding/following texts, \code{FALSE} (default) never shows them,
 and \code{"FLEX"} adds a runtime checkbox to toggle context while
-coding. Supplying any of \code{pre}, \code{post},
-\code{pre_comparison} or \code{post_comparison} upgrades
+coding. Supplying any of \code{pre}, \code{post} upgrades
 \code{FALSE} to \code{TRUE}; without them, context is taken from the
 neighbouring rows.}
 
@@ -61,18 +57,6 @@ preceding context is shown.}
 (one per row). Turns context on automatically when
 \code{context = FALSE}. Supplied without \code{pre}, only the
 following context is shown.}
-
-\item{comparison}{Optional character vector for paired-text comparison
-workflows. Both texts are shown side by side above the same button
-grid.}
-
-\item{pre_comparison}{Optional context-before vector for the comparison
-text. Turns context on automatically when \code{context = FALSE}, and
-follows the same one-sided rule as \code{pre}.}
-
-\item{post_comparison}{Optional context-after vector for the comparison
-text. Turns context on automatically when \code{context = FALSE}, and
-follows the same one-sided rule as \code{post}.}
 
 \item{snapshot_dir}{Either \code{NULL} (default; no Save Snapshot button is
 shown) or a character path to an existing directory. When a directory
@@ -95,7 +79,7 @@ the next text.}
 \value{
 A data frame containing the original texts plus one factor
   column holding the selected level per row, and, where used, the
-  \code{notes}, \code{pre}/\code{post} and comparison columns, so it can
+  \code{notes}, \code{pre}/\code{post}, so it can
   be passed back as \code{data} to resume coding. Closing the app
   (Save & Exit or otherwise) returns the annotated data to the calling
   R session.
@@ -131,6 +115,8 @@ To resume coding, provide the data frame returned by your last call as
 \code{data}. However the app is closed (\code{Save and Exit}, closing the
 browser tab or losing the connection to R), the annotated data is
 returned to the R session, so always assign the call to an object.
+
+To code two versions of each text side by side, use quickcode_compare() instead.
 }
 \examples{
 # Paragraphs to annotate. The README downloads the full Wikipedia
@@ -139,12 +125,6 @@ paragraphs <- c(
   "Wombats are short-legged, muscular quadrupedal marsupials.",
   "They are about 1 m in length with small, stubby tails.",
   "Wombats dig extensive burrow systems with their rodent-like teeth.",
-  "The northern hairy-nosed wombat is critically endangered."
-)
-paragraphs_new <- c(
-  "Wombats are short-legged, muscular quadrupedal marsupials native to Australia.",
-  "They are about 1 m in length with small, stubby tails.",
-  "Wombats dig burrows.",
   "The northern hairy-nosed wombat is critically endangered."
 )
 
@@ -160,17 +140,9 @@ if (interactive()) {
 # Resume coding
 quick_annotated <- quickcode(data = quick_annotated)
 
-# Compare two versions of each paragraph, with notes, no delay
-comparison <- quickcode(
-  data = paragraphs,
-  comparison = paragraphs_new,
-  content_changed = c("Unchanged", "Minor changes", "Shortened", "Lengthened"),
-  notes = TRUE,
-  advance_delay = 0
-)
 }
 
 }
 \seealso{
-\code{\link{handcode}} for multi-variable categorial annotation.
+\code{\link{quickcode_compare}} for comparisons between two texts, and \code{\link{handcode}} for multi-variable categorial annotation.
 }

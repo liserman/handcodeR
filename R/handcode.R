@@ -395,14 +395,14 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
       class = "row",
       shiny::div(
         class = "col-6 comparison-col",
-        shiny::div(class = "comparison-label", "Statement"),
+        shiny::div(class = "comparison-label", "Text 1"),
         shiny::uiOutput("context_before"),
         shiny::div(class = "current-text", shiny::htmlOutput("current_text")),
         shiny::uiOutput("context_after")
       ),
       shiny::div(
         class = "col-6 comparison-col",
-        shiny::div(class = "comparison-label", "Comparison"),
+        shiny::div(class = "comparison-label", "Text 2"),
         shiny::uiOutput("context_before_comparison"),
         shiny::div(class = "current-text", shiny::htmlOutput("comparison_text")),
         shiny::uiOutput("context_after_comparison")
