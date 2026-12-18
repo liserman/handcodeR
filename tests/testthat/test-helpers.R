@@ -1,4 +1,4 @@
-# Pure-logic helpers: color, misc, styles, data prep, output. No Shiny dependency.
+# Pure-logic helpers: misc, styles, data prep, quickcode layout, output. No Shiny dependency.
 
 # ============================================================================ #
 # Misc: .format_NA                                                             #
@@ -65,7 +65,7 @@ test_that(".interactive returns a logical scalar", {
 })
 
 # ============================================================================ #
-# Styles: .common_styles, .binary_styles, .comparison_styles                   #
+# Styles: .common_styles, .quickcode_styles, .comparison_styles                #
 # ---------------------------------------------------------------------------- #
 # CSS tag builders used by all three app modes.                                #
 # ============================================================================ #
@@ -80,19 +80,16 @@ test_that(".common_styles output contains app-container CSS class", {
   expect_true(grepl("app-container", result, fixed = TRUE))
 })
 
-test_that(".binary_styles returns a shiny tag", {
-  result <- handcodeR:::.binary_styles()
+test_that(".quickcode_styles returns a shiny tag", {
+  result <- handcodeR:::.quickcode_styles()
   expect_s3_class(result, "shiny.tag")
 })
 
-test_that(".binary_styles uses the fixed green left color", {
-  result <- as.character(handcodeR:::.binary_styles())
-  expect_true(grepl("#10b981", result, fixed = TRUE))
-})
-
-test_that(".binary_styles uses the fixed red right color", {
-  result <- as.character(handcodeR:::.binary_styles())
-  expect_true(grepl("#dc2626", result, fixed = TRUE))
+test_that(".quickcode_styles styles level, key, and missing buttons", {
+  result <- as.character(handcodeR:::.quickcode_styles())
+  expect_true(grepl(".qc-button", result, fixed = TRUE))
+  expect_true(grepl(".qc-key", result, fixed = TRUE))
+  expect_true(grepl(".missing-button", result, fixed = TRUE))
 })
 
 test_that(".comparison_styles returns a shiny tag", {
@@ -137,16 +134,6 @@ test_that(".character_to_data initialises all rows to empty string", {
     missing = "NA"
   )
   expect_true(all(as.character(df$cat1) == ""))
-})
-
-test_that(".character_to_data auto-names unnamed variables with prefix", {
-  df <- handcodeR:::.character_to_data(
-    c("t1"),
-    list(c("A", "B")),
-    missing = "NA",
-    prefix = "cat"
-  )
-  expect_true("cat1" %in% names(df))
 })
 
 test_that(".character_to_data adds comparison column when provided", {
@@ -286,11 +273,12 @@ test_that(".prepare_data randomize=TRUE shuffles uncoded rows", {
   expect_false(identical(result$data$texts, df$texts))
 })
 
-test_that(".prepare_data randomize with first_empty: start_val is 1", {
+test_that(".prepare_data randomize keeps coded rows in front and starts at first uncoded row", {
   set.seed(1)
   df <- data.frame(texts = c("a", "b", "c"), cat1 = c("X", "", ""), stringsAsFactors = FALSE)
   result <- handcodeR:::.prepare_data(df, start = 1, randomize = TRUE, context = FALSE, pre = NULL, post = NULL)
-  expect_equal(result$start_val, 1L)
+  expect_equal(result$data$texts[1], "a")
+  expect_equal(result$start_val, 2L)
 })
 
 test_that(".prepare_data extra_exclude with non-existent column is a no-op", {
@@ -389,7 +377,7 @@ test_that(".gen_output warns on unmatched row IDs", {
   )
 })
 
-test_that(".gen_output writes notes when add_notes=TRUE", {
+test_that(".gen_output writes notes when notes are supplied", {
   original <- data.frame(
     texts = c("a", "b"), cat1 = c("", ""), id = 1:2,
     stringsAsFactors = FALSE
@@ -398,12 +386,12 @@ test_that(".gen_output writes notes when add_notes=TRUE", {
     original,
     current_ids = 1:2,
     annotations = list(cat1 = c("X", "Y")),
-    notes = c("note1", "note2"), add_notes = TRUE
+    notes = c("note1", "note2")
   )
   expect_equal(result$notes, c("note1", "note2"))
 })
 
-test_that(".gen_output with add_notes=TRUE and empty notes column creates the column", {
+test_that(".gen_output with empty notes creates the notes column", {
   original <- data.frame(
     texts = c("a", "b"), cat1 = c("", ""), id = 1:2,
     stringsAsFactors = FALSE
@@ -412,9 +400,15 @@ test_that(".gen_output with add_notes=TRUE and empty notes column creates the co
     original,
     current_ids = 1:2,
     annotations = list(cat1 = c("X", "Y")),
-    notes = c("", ""), add_notes = TRUE
+    notes = c("", "")
   )
   expect_true("notes" %in% names(result))
+})
+
+test_that(".gen_output without notes adds no notes column", {
+  original <- data.frame(texts = "a", cat1 = "", id = 1L, stringsAsFactors = FALSE)
+  result <- handcodeR:::.gen_output(original, 1L, list(cat1 = "X"))
+  expect_false("notes" %in% names(result))
 })
 
 test_that(".gen_output applies extra_cleanup_function", {
@@ -430,6 +424,36 @@ test_that(".gen_output applies extra_cleanup_function", {
     }
   )
   expect_false("extra_col" %in% names(result))
+})
+
+# ============================================================================ #
+# Quickcode: .quickcode_key, .quickcode_button_ids                             #
+# ---------------------------------------------------------------------------- #
+# Numpad key layout and button id list for the quickcode grid.                 #
+# ============================================================================ #
+
+test_that(".quickcode_key numbers up to five levels left to right", {
+  keys <- vapply(0:4, handcodeR:::.quickcode_key, integer(1), n = 5)
+  expect_equal(keys, 1:5)
+})
+
+test_that(".quickcode_key lays out nine levels like a numpad", {
+  keys <- vapply(0:8, handcodeR:::.quickcode_key, integer(1), n = 9)
+  expect_equal(keys, c(7:9, 4:6, 1:3))
+})
+
+test_that(".quickcode_key puts the bottom row on 1-2-3 for a short last row", {
+  # 7 levels: rows 7-8-9 / 4-5-6 / 1 -> bottom row starts at key 1
+  keys <- vapply(0:6, handcodeR:::.quickcode_key, integer(1), n = 7)
+  expect_equal(keys, c(7:9, 4:6, 1L))
+})
+
+test_that(".quickcode_button_ids lists one id per level plus missing, sanitized", {
+  app_data <- make_app_data(mode = "quickcode", vars = list(`my var` = c("A", "B", "C")))
+  expect_equal(
+    handcodeR:::.quickcode_button_ids(app_data),
+    c("btn_my_var_1", "btn_my_var_2", "btn_my_var_3", "btn_my_var_missing")
+  )
 })
 
 # ============================================================================ #

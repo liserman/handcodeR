@@ -7,29 +7,18 @@
 
 make_text_vec <- function(n = 5) paste0("text", seq_len(n))
 
-make_text_df <- function(n = 5, with_comparison = FALSE, with_context = FALSE) {
+make_text_df <- function(n = 5, with_comparison = FALSE) {
   df <- data.frame(texts = make_text_vec(n), stringsAsFactors = FALSE)
   if (with_comparison) df$comparison <- paste0("comp", seq_len(n))
-  if (with_context) {
-    df$before <- c("", df$texts[-n])
-    df$after  <- c(df$texts[-1], "")
-  }
   df
 }
 
-make_ann_df <- function(n = 3, vars = "cat1") {
-  df <- data.frame(texts = make_text_vec(n), stringsAsFactors = FALSE)
-  for (v in vars) {
-    df[[v]] <- factor(rep("", n), levels = c("", "A", "B"))
-  }
-  df
-}
 
 # ============================================================================ #
 # App_data builder                                                             #
 # ---------------------------------------------------------------------------- #
 # Builds a minimal valid app_data list as produced by the entry points.        #
-# Accepts mode = "categorial", "binary", "comparison", or "binary_comparison". #
+# Accepts mode = "categorial", "quickcode", "comparison", "quickcode_comparison". #
 # ============================================================================ #
 
 make_app_data <- function(
@@ -38,7 +27,7 @@ make_app_data <- function(
   vars           = list(cat1 = c("A", "B")),
   context        = FALSE,
   missing        = "Not applicable",
-  add_notes      = FALSE,
+  notes          = FALSE,
   save_loc       = NULL,
   start_val      = 1L
 ) {
@@ -48,11 +37,11 @@ make_app_data <- function(
   for (v in names(vars)) {
     df[[v]] <- factor("", levels = c("", missing_sentinel, vars[[v]]))
   }
-  if (mode %in% c("comparison", "binary_comparison")) df$comparison <- paste0("comp", seq_len(n))
+  if (mode %in% c("comparison", "quickcode_comparison")) df$comparison <- paste0("comp", seq_len(n))
   if (!isFALSE(context)) {
     df$before <- c("", texts[-n])
     df$after  <- c(texts[-1], "")
-    if (mode %in% c("comparison", "binary_comparison")) {
+    if (mode %in% c("comparison", "quickcode_comparison")) {
       df$before_comparison <- c("", df$comparison[-n])
       df$after_comparison  <- c(df$comparison[-1], "")
     }
@@ -67,13 +56,13 @@ make_app_data <- function(
     classifications = vars,
     missing         = missing,
     original_name   = "test_data",
-    add_notes       = add_notes,
+    notes           = notes,
     save_loc        = save_loc
   )
-  if (mode %in% c("binary", "binary_comparison")) {
-    app_data$multifactorial <- TRUE
-    app_data$enable_numeric <- FALSE
-    app_data$quickcode      <- FALSE
+  if (mode %in% c("quickcode", "quickcode_comparison")) {
+    app_data$advance_delay <- 0.7
+  } else {
+    app_data$keyboard_shortcuts <- FALSE
   }
   app_data
 }

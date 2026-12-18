@@ -28,23 +28,23 @@ test_that(".build_app_shell HTML contains save_exit button", {
   expect_true(grepl("id=\"save_exit\"", html, fixed = TRUE))
 })
 
-test_that(".build_app_shell HTML contains quicksave button when save_loc is set", {
+test_that(".build_app_shell HTML contains save_snapshot button when save_loc is set", {
   save_loc <- list(dir = tempdir(), prefix = "p")
   app_data <- make_app_data(
     mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")),
     save_loc = save_loc
   )
   html <- paste(as.character(handcodeR:::.build_app_shell(app_data, "T", shiny::div(), shiny::div())), collapse = "")
-  expect_true(grepl("id=\"quicksave\"", html, fixed = TRUE))
+  expect_true(grepl("id=\"save_snapshot\"", html, fixed = TRUE))
 })
 
-test_that(".build_app_shell HTML omits quicksave button when save_loc is NULL", {
+test_that(".build_app_shell HTML omits save_snapshot button when save_loc is NULL", {
   app_data <- make_app_data(
     mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")),
     save_loc = NULL
   )
   html <- paste(as.character(handcodeR:::.build_app_shell(app_data, "T", shiny::div(), shiny::div())), collapse = "")
-  expect_false(grepl("id=\"quicksave\"", html, fixed = TRUE))
+  expect_false(grepl("id=\"save_snapshot\"", html, fixed = TRUE))
 })
 
 test_that(".build_app_shell embeds the supplied title", {
@@ -68,32 +68,36 @@ test_that(".build_categorial_ui returns a shiny tag or tag list", {
 test_that(".build_categorial_ui HTML contains handcodeR title", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
   html <- paste(as.character(handcodeR:::.build_categorial_ui(app_data)), collapse = "")
-  expect_true(grepl("Categorial", html, fixed = TRUE))
+  expect_true(grepl("<h2>handcodeR</h2>", html, fixed = TRUE))
 })
 
 # ============================================================================ #
-# .build_binary_ui                                                             #
+# .build_quickcode_ui                                                          #
 # ---------------------------------------------------------------------------- #
-# Smoke tests for binary annotation UI output.                                 #
+# Smoke tests for quickcode annotation UI output.                              #
 # ============================================================================ #
 
-test_that(".build_binary_ui returns a shiny tag or tag list", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  result <- handcodeR:::.build_binary_ui(app_data)
+test_that(".build_quickcode_ui returns a shiny tag or tag list", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_ui(app_data)
   expect_true(inherits(result, "shiny.tag") || inherits(result, "shiny.tag.list"))
 })
 
-test_that(".build_binary_ui HTML contains Binary title", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  html <- paste(as.character(handcodeR:::.build_binary_ui(app_data)), collapse = "")
-  expect_true(grepl("Binary", html, fixed = TRUE))
+test_that(".build_quickcode_ui HTML contains quickcodeR title and quickcode panel", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  html <- paste(as.character(handcodeR:::.build_quickcode_ui(app_data)), collapse = "")
+  expect_true(grepl("<h2>quickcodeR</h2>", html, fixed = TRUE))
+  expect_true(grepl("id=\"quickcode_panel\"", html, fixed = TRUE))
 })
 
-test_that(".binary_styles uses the fixed binary colors", {
-  # Test the style generator directly — the full fluidPage render doesn't expand nested CSS text
-  styles <- paste(as.character(handcodeR:::.binary_styles()), collapse = "")
-  expect_true(grepl("#10b981", styles, fixed = TRUE))
-  expect_true(grepl("#dc2626", styles, fixed = TRUE))
+test_that(".build_quickcode_grid renders one button per level with numpad keys", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(v = letters[1:6]))
+  html <- as.character(handcodeR:::.build_quickcode_grid(app_data, "v", "c"))
+  for (i in 1:6) expect_true(grepl(sprintf("id=\"btn_v_%d\"", i), html, fixed = TRUE))
+  # current value is marked selected
+  expect_true(grepl("qc-button selected", html, fixed = TRUE))
+  # 6 levels -> two rows of three, top row keys 4-5-6
+  expect_equal(lengths(regmatches(html, gregexpr("quickcode-row", html))), 2L)
 })
 
 # ============================================================================ #
@@ -138,15 +142,15 @@ test_that(".run_categorial_app calls shiny::runApp once", {
   expect_equal(called, 1L)
 })
 
-test_that(".run_binary_app calls shiny::runApp once", {
+test_that(".run_quickcode_app calls shiny::runApp once", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
   called <- 0L
   local_mocked_bindings(runApp = function(...) {
     called <<- called + 1L
     invisible(NULL)
   }, .package = "shiny")
-  handcodeR:::.run_binary_app(app_data)
+  handcodeR:::.run_quickcode_app(app_data)
   expect_equal(called, 1L)
 })
 
@@ -170,22 +174,19 @@ test_that(".run_comparison_app calls shiny::runApp once", {
 
 test_that(".build_cat_keyboard_script returns a character string", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
-  app_data$enable_numeric <- FALSE
   result <- handcodeR:::.build_cat_keyboard_script(app_data)
   expect_true(is.character(result) && length(result) == 1L)
 })
 
 test_that(".build_cat_keyboard_script always includes Space/Enter handlers", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
-  app_data$enable_numeric <- FALSE
   result <- handcodeR:::.build_cat_keyboard_script(app_data)
   expect_true(grepl("prev", result, fixed = TRUE))
   expect_true(grepl("next", result, fixed = TRUE))
 })
 
-test_that(".build_cat_keyboard_script includes keydown numeric handler when enable_numeric=TRUE", {
+test_that(".build_cat_keyboard_script includes keydown numeric handler", {
   app_data <- make_app_data(mode = "categorial", n = 2, vars = list(cat1 = c("A", "B")))
-  app_data$enable_numeric <- TRUE
   result <- handcodeR:::.build_cat_keyboard_script(app_data)
   expect_true(grepl("keydown", result, fixed = TRUE))
   expect_true(grepl("numericVars", result, fixed = TRUE))
@@ -196,7 +197,6 @@ test_that(".build_cat_keyboard_script embeds variable names in JS array", {
     mode = "categorial", n = 2,
     vars = list(cat1 = c("A", "B"), cat2 = c("X", "Y"))
   )
-  app_data$enable_numeric <- TRUE
   result <- handcodeR:::.build_cat_keyboard_script(app_data)
   expect_true(grepl("cat1", result, fixed = TRUE))
   expect_true(grepl("cat2", result, fixed = TRUE))
@@ -207,93 +207,73 @@ test_that(".build_cat_keyboard_script embeds raw variable name in CSS selector s
     mode = "categorial", n = 2,
     vars = list(`var name` = c("A", "B"))
   )
-  app_data$enable_numeric <- TRUE
   result <- handcodeR:::.build_cat_keyboard_script(app_data)
   expect_true(grepl("var name", result, fixed = TRUE))
 })
 
 # ============================================================================ #
-# .build_binary_keyboard_script                                                #
+# .build_quickcode_keyboard_script                                             #
 # ---------------------------------------------------------------------------- #
-# Generates JS with three modes: quickcode, enable_numeric,                    #
-# or Space/Enter only.                                                         #
+# Maps numpad keys to button ids and schedules auto-advance.                   #
 # ============================================================================ #
 
-test_that(".build_binary_keyboard_script returns a character string", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
+test_that(".build_quickcode_keyboard_script returns a character string", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_keyboard_script(app_data)
   expect_true(is.character(result) && length(result) == 1L)
 })
 
-test_that(".build_binary_keyboard_script with quickcode=TRUE includes 700ms auto-advance", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  app_data$quickcode <- TRUE
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
-  expect_true(grepl("700", result, fixed = TRUE))
-  expect_true(grepl("setTimeout", result, fixed = TRUE))
+test_that(".build_quickcode_keyboard_script maps keys to level and missing buttons", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_keyboard_script(app_data)
+  expect_true(grepl("'1': 'btn_lr_1'", result, fixed = TRUE))
+  expect_true(grepl("'2': 'btn_lr_2'", result, fixed = TRUE))
+  expect_true(grepl("'0': 'btn_lr_missing'", result, fixed = TRUE))
 })
 
-test_that(".build_binary_keyboard_script with quickcode=TRUE includes btn_1, btn_2, btn_missing", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  app_data$quickcode <- TRUE
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
-  expect_true(grepl("btn_lr_1", result, fixed = TRUE))
-  expect_true(grepl("btn_lr_2", result, fixed = TRUE))
-  expect_true(grepl("btn_lr_missing", result, fixed = TRUE))
+test_that(".build_quickcode_keyboard_script embeds advance_delay in milliseconds", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  app_data$advance_delay <- 0.7
+  expect_true(grepl("qcDelay = 700;", handcodeR:::.build_quickcode_keyboard_script(app_data), fixed = TRUE))
+  app_data$advance_delay <- 0
+  expect_true(grepl("qcDelay = 0;", handcodeR:::.build_quickcode_keyboard_script(app_data), fixed = TRUE))
 })
 
-test_that(".build_binary_keyboard_script enable_numeric=TRUE: keydown without timeout", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  app_data$enable_numeric <- TRUE
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
-  expect_true(grepl("keydown", result, fixed = TRUE))
-  expect_false(grepl("setTimeout", result, fixed = TRUE))
+test_that(".build_quickcode_keyboard_script keeps Space/Enter navigation", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(lr = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_keyboard_script(app_data)
+  expect_true(grepl("#prev", result, fixed = TRUE))
+  expect_true(grepl("#next", result, fixed = TRUE))
 })
 
-test_that(".build_binary_keyboard_script neither flag: only Space/Enter handlers", {
-  app_data <- make_app_data(mode = "binary", n = 2, vars = list(lr = c("L", "R")))
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
-  expect_true(grepl("prev", result, fixed = TRUE))
-  expect_false(grepl("keydown", result, fixed = TRUE))
-})
-
-test_that(".build_binary_keyboard_script sanitizes special chars in button IDs", {
-  app_data <- make_app_data(
-    mode = "binary", n = 2,
-    vars = list(`var name` = c("L", "R"))
-  )
-  app_data$quickcode <- TRUE
-  result <- handcodeR:::.build_binary_keyboard_script(app_data)
+test_that(".build_quickcode_keyboard_script sanitizes special chars in button IDs", {
+  app_data <- make_app_data(mode = "quickcode", n = 2, vars = list(`var name` = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_keyboard_script(app_data)
   expect_true(grepl("btn_var_name_1", result, fixed = TRUE))
 })
 
 # ============================================================================ #
-# .build_binary_comparison_ui                                                  #
+# .build_quickcode_comparison_ui                                               #
 # ---------------------------------------------------------------------------- #
-# Smoke tests for binary-comparison annotation UI output.                      #
+# Smoke tests for quickcode-comparison annotation UI output.                   #
 # ============================================================================ #
 
-test_that(".build_binary_comparison_ui returns a shiny tag or tag list", {
-  app_data <- make_app_data(mode = "binary_comparison", n = 2, vars = list(lr = c("L", "R")))
-  result <- handcodeR:::.build_binary_comparison_ui(app_data)
+test_that(".build_quickcode_comparison_ui returns a shiny tag or tag list", {
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 2, vars = list(lr = c("L", "R")))
+  result <- handcodeR:::.build_quickcode_comparison_ui(app_data)
   expect_true(inherits(result, "shiny.tag") || inherits(result, "shiny.tag.list"))
 })
 
-test_that(".build_binary_comparison_ui HTML contains Binary (Comparison) title", {
-  app_data <- make_app_data(mode = "binary_comparison", n = 2, vars = list(lr = c("L", "R")))
-  html <- paste(as.character(handcodeR:::.build_binary_comparison_ui(app_data)), collapse = "")
-  expect_true(grepl("Binary (Comparison)", html, fixed = TRUE))
-})
-
-test_that(".build_binary_comparison_ui HTML contains comparison-col CSS class", {
-  app_data <- make_app_data(mode = "binary_comparison", n = 2, vars = list(lr = c("L", "R")))
-  html <- paste(as.character(handcodeR:::.build_binary_comparison_ui(app_data)), collapse = "")
+test_that(".build_quickcode_comparison_ui HTML contains quickcodeR title and comparison column", {
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 2, vars = list(lr = c("L", "R")))
+  html <- paste(as.character(handcodeR:::.build_quickcode_comparison_ui(app_data)), collapse = "")
+  expect_true(grepl("<h2>quickcodeR</h2>", html, fixed = TRUE))
   expect_true(grepl("comparison-col", html, fixed = TRUE))
 })
 
-test_that(".run_binary_comparison_app calls shiny::runApp once", {
+test_that(".run_quickcode_comparison_app calls shiny::runApp once", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary_comparison", n = 2, vars = list(lr = c("L", "R")))
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 2, vars = list(lr = c("L", "R")))
   called <- 0L
   local_mocked_bindings(
     runApp = function(...) {
@@ -302,6 +282,6 @@ test_that(".run_binary_comparison_app calls shiny::runApp once", {
     },
     .package = "shiny"
   )
-  handcodeR:::.run_binary_comparison_app(app_data)
+  handcodeR:::.run_quickcode_comparison_app(app_data)
   expect_equal(called, 1L)
 })

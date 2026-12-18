@@ -92,71 +92,80 @@ test_that("categorial server: progress_text renders row info", {
 })
 
 # ============================================================================ #
-# Binary Server                                                                #
+# Quickcode Server                                                             #
 # ---------------------------------------------------------------------------- #
-# Reactive tests for .binary_server via shiny::testServer().                   #
+# Reactive tests for .quickcode_server via shiny::testServer().                #
 # ============================================================================ #
 
-test_that("binary server: initial counter equals start_val", {
+test_that("quickcode server: initial counter equals start_val", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
     expect_equal(values$counter, 1L)
   })
 })
 
-test_that("binary server: left button click writes left value to annotations", {
+test_that("quickcode server: first level button writes first level to annotations", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(btn_lr_1 = 1)
     expect_equal(values$annotations$lr[1], "L")
   })
 })
 
-test_that("binary server: right button click writes right value to annotations", {
+test_that("quickcode server: second level button writes second level to annotations", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(btn_lr_2 = 1)
     expect_equal(values$annotations$lr[1], "R")
   })
 })
 
-test_that("binary server: missing button click writes missing sentinel to annotations", {
+test_that("quickcode server: missing button click writes missing sentinel to annotations", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(btn_lr_missing = 1)
     expect_equal(values$annotations$lr[1], "_Not applicable_")
   })
 })
 
-test_that("binary server: next advances counter", {
+test_that("quickcode server: next advances counter", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(`next` = 1)
     expect_equal(values$counter, 2L)
   })
 })
 
-test_that("binary server multifactorial=FALSE forces other vars to right when one is set left", {
+test_that("quickcode server: level choice is kept per row across navigation", {
   skip_on_cran()
-  app_data <- make_app_data(
-    mode = "binary", n = 3,
-    vars = list(lr1 = c("L1", "R1"), lr2 = c("L2", "R2"))
-  )
-  app_data$multifactorial <- FALSE
-  server_fn <- handcodeR:::.binary_server(app_data)
+  app_data <- make_app_data(mode = "quickcode", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_server(app_data)
   shiny::testServer(server_fn, {
-    session$setInputs(btn_lr1_1 = 1)
-    expect_equal(values$annotations$lr2[1], "R2")
+    session$setInputs(btn_lr_2 = 1)
+    session$setInputs(`next` = 1)
+    session$setInputs(btn_lr_1 = 1)
+    expect_equal(values$annotations$lr, c("R", "L", ""))
+  })
+})
+
+test_that("categorial server: notes are stored per row when notes = TRUE", {
+  skip_on_cran()
+  app_data <- make_app_data(mode = "categorial", n = 3, vars = list(cat1 = c("A", "B")), notes = TRUE)
+  server_fn <- handcodeR:::.categorial_server(app_data)
+  shiny::testServer(server_fn, {
+    session$setInputs(note_text = "first")
+    session$setInputs(`next` = 1)
+    expect_equal(values$notes[1], "first")
   })
 })
 
@@ -203,12 +212,12 @@ test_that("comparison server: FLEX context toggle updates show_context", {
 # ============================================================================ #
 # Shared Save Handlers                                                         #
 # ---------------------------------------------------------------------------- #
-# Quicksave, save-and-exit, and unexpected-close flows via testServer().       #
+# Snapshot, save-and-exit, and unexpected-close flows via testServer().        #
 # ============================================================================ #
 
 test_that("save handler: unexpected close returns annotated data to the R session", {
   skip_on_cran()
-  # No quicksave dir: nothing is written to disk, but the work must still come back to the R session.
+  # No snapshot dir: nothing is written to disk, but the work must still come back to the R session.
   captured <- list()
   local_mocked_bindings(
     stopApp = function(returnValue = invisible()) {
@@ -226,7 +235,7 @@ test_that("save handler: unexpected close returns annotated data to the R sessio
   expect_true(length(returned_dfs) >= 1L)
 })
 
-test_that("save handler: quicksave writes timestamped file when save_loc is set", {
+test_that("save handler: snapshot writes timestamped file when save_loc is set", {
   skip_on_cran()
   tmp_dir <- tempfile()
   dir.create(tmp_dir)
@@ -238,72 +247,72 @@ test_that("save handler: quicksave writes timestamped file when save_loc is set"
   )
   server_fn <- handcodeR:::.categorial_server(app_data)
   shiny::testServer(server_fn, {
-    session$setInputs(quicksave = 1)
+    session$setInputs(save_snapshot = 1)
   })
-  qs_files <- list.files(tmp_dir, pattern = "_quicksave_[0-9]+\\.RData$")
+  qs_files <- list.files(tmp_dir, pattern = "_snapshot_[0-9]+\\.RData$")
   expect_equal(length(qs_files), 1L)
 })
 
 # ============================================================================ #
-# Binary Comparison Server                                                     #
+# Quickcode Comparison Server                                                  #
 # ---------------------------------------------------------------------------- #
-# Reactive tests for .binary_comparison_server via shiny::testServer().        #
+# Reactive tests for .quickcode_comparison_server via shiny::testServer().     #
 # ============================================================================ #
 
-test_that("binary_comparison server: initial counter equals start_val", {
+test_that("quickcode_comparison server: initial counter equals start_val", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary_comparison", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_comparison_server(app_data)
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_comparison_server(app_data)
   shiny::testServer(server_fn, {
     expect_equal(values$counter, 1L)
   })
 })
 
-test_that("binary_comparison server: left button click writes left value", {
+test_that("quickcode_comparison server: first level button writes first level", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary_comparison", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_comparison_server(app_data)
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_comparison_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(btn_lr_1 = 1)
     expect_equal(values$annotations$lr[1], "L")
   })
 })
 
-test_that("binary_comparison server: comparison_text renders comparison column", {
+test_that("quickcode_comparison server: comparison_text renders comparison column", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary_comparison", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_comparison_server(app_data)
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_comparison_server(app_data)
   shiny::testServer(server_fn, {
     rendered <- output$comparison_text
     expect_true(any(grepl("comp1", as.character(rendered))))
   })
 })
 
-test_that("binary_comparison server: next advances counter", {
+test_that("quickcode_comparison server: next advances counter", {
   skip_on_cran()
-  app_data <- make_app_data(mode = "binary_comparison", n = 3, vars = list(lr = c("L", "R")))
-  server_fn <- handcodeR:::.binary_comparison_server(app_data)
+  app_data <- make_app_data(mode = "quickcode_comparison", n = 3, vars = list(lr = c("L", "R")))
+  server_fn <- handcodeR:::.quickcode_comparison_server(app_data)
   shiny::testServer(server_fn, {
     session$setInputs(`next` = 1)
     expect_equal(values$counter, 2L)
   })
 })
 
-test_that("binary_comparison server: quicksave writes file without comparison context columns", {
+test_that("quickcode_comparison server: snapshot writes file without comparison context columns", {
   skip_on_cran()
   tmp_dir <- tempfile()
   dir.create(tmp_dir)
   on.exit(unlink(tmp_dir, recursive = TRUE))
   save_loc <- list(dir = tmp_dir, prefix = "bc_test")
   app_data <- make_app_data(
-    mode = "binary_comparison", n = 2, vars = list(lr = c("L", "R")),
+    mode = "quickcode_comparison", n = 2, vars = list(lr = c("L", "R")),
     save_loc = save_loc
   )
-  server_fn <- handcodeR:::.binary_comparison_server(app_data)
+  server_fn <- handcodeR:::.quickcode_comparison_server(app_data)
   shiny::testServer(server_fn, {
-    session$setInputs(quicksave = 1)
+    session$setInputs(save_snapshot = 1)
   })
-  saved_file <- list.files(tmp_dir, pattern = "^bc_test_quicksave_[0-9]+\\.RData$", full.names = TRUE)
+  saved_file <- list.files(tmp_dir, pattern = "^bc_test_snapshot_[0-9]+\\.RData$", full.names = TRUE)
   expect_equal(length(saved_file), 1L)
   env <- new.env()
   load(saved_file, envir = env)

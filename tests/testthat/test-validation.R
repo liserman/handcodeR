@@ -1,4 +1,4 @@
-# All input-validation tests. Quicksave setup/argument flows live in test-quicksave.R.
+# All input-validation tests. Snapshot setup/argument flows live in test-snapshot-dir.R.
 # Tests mock .interactive to bypass the session guard; validation fires before any Shiny call.
 
 # ============================================================================ #
@@ -102,7 +102,7 @@ test_that(".check_data_first_col rejects non-character texts column", {
 test_that("non-interactive session throws error", {
   local_mocked_bindings(.interactive = function() FALSE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(c("text"), c("A", "B")),
+    handcodeR:::handcode(c("text"), cat = c("A", "B")),
     "can only be used in an interactive R session"
   )
 })
@@ -110,7 +110,7 @@ test_that("non-interactive session throws error", {
 test_that("non-character/non-dataframe data throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(data = 123, c("A", "B")),
+    handcodeR:::handcode(data = 123, cat = c("A", "B")),
     "data must be a character vector or data frame"
   )
 })
@@ -123,10 +123,18 @@ test_that("no classification variables throws error", {
   )
 })
 
+test_that("unnamed classification variable throws error", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::handcode(data = c("text1"), c("A", "B")),
+    "all classification variables must be named"
+  )
+})
+
 test_that("non-character classification variable throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(data = c("text1"), 1:3),
+    handcodeR:::handcode(data = c("text1"), cat = 1:3),
     "all classification arguments must be character vectors"
   )
 })
@@ -134,7 +142,7 @@ test_that("non-character classification variable throws error", {
 test_that("empty string in category values throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "")),
+    handcodeR:::handcode(data = c("text1"), cat = c("A", "")),
     "empty strings are not allowed as category values"
   )
 })
@@ -142,7 +150,7 @@ test_that("empty string in category values throws error", {
 test_that("duplicate category values throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "A")),
+    handcodeR:::handcode(data = c("text1"), cat = c("A", "A")),
     "duplicate categories are not allowed"
   )
 })
@@ -150,90 +158,8 @@ test_that("duplicate category values throws error", {
 test_that("missing value overlapping category throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(
-      data = c("text1"),
-      c("foo", "bar"),
-      missing = c("foo")
-    ),
+    handcodeR:::handcode(data = c("text1"), cat = c("foo", "bar"), missing = c("foo")),
     "missing values cannot overlap with category values"
-  )
-})
-
-test_that("start vector longer than 1 throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "B"), start = c(1, 2)),
-    "start must be a single value"
-  )
-})
-
-test_that("invalid start string throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "B"), start = "banana"),
-    "start must be numeric, first_empty, or all_empty"
-  )
-})
-
-test_that("non-logical randomize throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "B"), randomize = "yes"),
-    "randomize must be a single logical value"
-  )
-})
-
-test_that("non-logical context throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "B"), context = 1),
-    "context must be TRUE, FALSE"
-  )
-})
-
-test_that("pre with wrong length throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(
-      data = c("t1", "t2", "t3"),
-      c("A", "B"),
-      context = TRUE,
-      pre = c("x", "y")
-    ),
-    "pre must have the same length as data"
-  )
-})
-
-test_that("post with wrong length throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(
-      data = c("t1", "t2", "t3"),
-      c("A", "B"),
-      context = TRUE,
-      post = c("x", "y")
-    ),
-    "post must have the same length as data"
-  )
-})
-
-
-test_that("context FLEX is accepted without error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  local_mocked_bindings(runApp = function(...) invisible(NULL), .package = "shiny")
-  expect_no_error(
-    handcodeR:::handcode(data = c("text1"), c("A", "B"), context = "FLEX")
-  )
-})
-
-test_that("pre supplied with context FALSE throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode(
-      data = c("t1", "t2"), c("A", "B"),
-      context = FALSE, pre = c("x", "y")
-    ),
-    "context must be TRUE or .* when pre/post is supplied"
   )
 })
 
@@ -241,215 +167,198 @@ test_that("missing overlapping across multiple category vectors throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
     handcodeR:::handcode(
-      data = c("text1"),
-      c("A", "B"),
-      c("C", "D"),
-      missing = c("C")
+      data = c("text1"), cat1 = c("A", "B"), cat2 = c("C", "D"), missing = c("C")
     ),
     "missing values cannot overlap with category values"
   )
 })
 
-# ============================================================================ #
-# Binary: handcode_binary() Validation                                         #
-# ---------------------------------------------------------------------------- #
-# All input guards for the binary annotation entry point.                      #
-# ============================================================================ #
-
-test_that("non-interactive session throws error (binary)", {
-  local_mocked_bindings(.interactive = function() FALSE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(c("text"), c("Yes", "No")),
-    "can only be used in an interactive R session"
-  )
-})
-
-test_that("non-character/non-dataframe data throws error (binary)", {
+test_that("handcode() runs the shared .check_common_params guard", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(data = 123, c("Yes", "No")),
-    "data must be a character vector or data frame"
-  )
-})
-
-test_that("no binary variables throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1")),
-    "at least one binary classification variable must be provided"
-  )
-})
-
-test_that("binary variable with more than 2 values throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No", "Maybe")),
-    "all binary classification arguments must be character vectors with exactly two values"
-  )
-})
-
-test_that("binary variable with only 1 value throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes")),
-    "all binary classification arguments must be character vectors with exactly two values"
-  )
-})
-
-test_that("empty string in binary values throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "")),
-    "empty strings are not allowed as binary values"
-  )
-})
-
-test_that("start vector longer than 1 throws error (binary)", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), start = c(1, 2)),
+    handcodeR:::handcode(data = c("text1"), cat = c("A", "B"), start = c(1, 2)),
     "start must be a single value"
   )
 })
 
-test_that("invalid start string throws error (binary)", {
+test_that("non-logical keyboard_shortcuts throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), start = "banana"),
-    "start must be numeric, first_empty, or all_empty"
+    handcodeR:::handcode(data = c("text1"), cat = c("A", "B"), keyboard_shortcuts = 1),
+    "keyboard_shortcuts must be a single logical value"
   )
 })
 
-test_that("non-logical randomize throws error (binary)", {
+test_that("keyboard_shortcuts with more than 9 variables throws error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  vars <- setNames(rep(list(c("a", "b")), 10), paste0("v", 1:10))
   expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), randomize = "yes"),
-    "randomize must be a single logical value"
+    do.call(handcodeR:::handcode, c(list(data = "text1", keyboard_shortcuts = TRUE), vars)),
+    "keyboard_shortcuts = TRUE supports at most 9 classification variables"
   )
 })
 
-test_that("non-logical context throws error (binary)", {
+test_that("context FLEX is accepted without error", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  local_mocked_bindings(runApp = function(...) invisible(NULL), .package = "shiny")
+  expect_no_error(suppressMessages(
+    handcodeR:::handcode(data = c("text1"), cat = c("A", "B"), context = "FLEX")
+  ))
+})
+
+test_that("pre supplied with context FALSE switches context on", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  captured <- NULL
+  local_mocked_bindings(
+    .run_categorial_app = function(app_data) captured <<- app_data,
+    .package = "handcodeR"
+  )
+  suppressMessages(handcodeR:::handcode(
+    data = c("t1", "t2"), cat = c("A", "B"),
+    context = FALSE, pre = c("x", "y")
+  ))
+  expect_true(isTRUE(captured$context))
+  expect_equal(captured$data$before, c("x", "y"))
+  expect_false("after" %in% names(captured$data))
+})
+
+# ============================================================================ #
+# Quickcode: quickcode() Validation                                            #
+# ---------------------------------------------------------------------------- #
+# All input guards for the single-variable quickcode entry point.              #
+# ============================================================================ #
+
+test_that("non-interactive session throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() FALSE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), context = 1),
-    "context must be TRUE, FALSE"
+    handcodeR:::quickcode(c("text"), yn = c("Yes", "No")),
+    "can only be used in an interactive R session"
   )
 })
 
-test_that("non-logical multifactorial throws error", {
+test_that("non-character/non-dataframe data throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), multifactorial = "yes"),
-    "multifactorial must be a single logical value"
+    handcodeR:::quickcode(data = 123, yn = c("Yes", "No")),
+    "data must be a character vector or data frame"
   )
 })
 
-test_that("non-logical enable_numeric throws error", {
+test_that("no classification variable throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), enable_numeric = 1),
-    "enable_numeric must be a single logical value"
+    handcodeR:::quickcode(data = c("text1")),
+    "exactly one classification variable must be provided"
   )
 })
 
-test_that("enable_numeric with more than 9 variables throws error", {
+test_that("more than one classification variable throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(
-      data = c("text1"),
-      c("a", "b"), c("a", "b"), c("a", "b"), c("a", "b"), c("a", "b"),
-      c("a", "b"), c("a", "b"), c("a", "b"), c("a", "b"), c("a", "b"),
-      enable_numeric = TRUE
-    ),
-    "enable_numeric = TRUE supports at most 9 classification variables"
+    handcodeR:::quickcode(data = c("text1"), a = c("Yes", "No"), b = c("X", "Y")),
+    "exactly one classification variable must be provided"
   )
 })
 
-test_that("pre with wrong length throws error (binary)", {
+test_that("only 1 level throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(
-      data = c("t1", "t2", "t3"),
-      c("Yes", "No"),
-      context = TRUE,
-      pre = c("x", "y")
-    ),
-    "pre must have the same length as data"
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes")),
+    "2 to 9 values"
   )
 })
 
-test_that("post with wrong length throws error (binary)", {
+test_that("more than 9 levels throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(
-      data = c("t1", "t2", "t3"),
-      c("Yes", "No"),
-      context = TRUE,
-      post = c("x", "y")
-    ),
-    "post must have the same length as data"
+    handcodeR:::quickcode(data = c("text1"), v = letters[1:10]),
+    "2 to 9 values"
   )
 })
 
-test_that("missing with length > 1 throws error", {
+test_that("9 levels are accepted (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  local_mocked_bindings(runApp = function(...) invisible(NULL), .package = "shiny")
+  expect_no_error(suppressMessages(
+    handcodeR:::quickcode(data = c("text1"), v = letters[1:9])
+  ))
+})
+
+test_that("unnamed classification variable throws error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(
-      data = c("text1"),
-      c("Yes", "No"),
-      missing = c("NA", "Other")
-    ),
+    handcodeR:::quickcode(data = c("text1"), c("Yes", "No")),
+    "all classification variables must be named"
+  )
+})
+
+test_that("empty string in levels throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "")),
+    "empty strings are not allowed as category values"
+  )
+})
+
+test_that("duplicate levels throw error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "Yes")),
+    "duplicate categories are not allowed"
+  )
+})
+
+test_that("missing overlapping a level throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "No"), missing = "No"),
+    "missing values cannot overlap with category values"
+  )
+})
+
+test_that("missing with length > 1 throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "No"), missing = c("NA", "Other")),
     "missing argument must be a single value"
   )
 })
 
-test_that("context FLEX is accepted without error (binary)", {
+test_that("invalid advance_delay throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  for (bad in list(-1, "fast", c(1, 2), NA_real_)) {
+    expect_error(
+      handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "No"), advance_delay = bad),
+      "advance_delay must be a single non-negative number"
+    )
+  }
+})
+
+test_that("quickcode() runs the shared .check_common_params guard", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  expect_error(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "No"), start = c(1, 2)),
+    "start must be a single value"
+  )
+})
+
+test_that("resumed data frame with two variables throws error (quickcode)", {
+  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
+  df <- data.frame(texts = c("t1", "t2"), stringsAsFactors = FALSE)
+  df$a <- factor("", levels = c("", "_Not applicable_", "Yes", "No"))
+  df$b <- factor("", levels = c("", "_Not applicable_", "X", "Y"))
+  expect_error(
+    handcodeR:::quickcode(data = df),
+    "exactly one classification variable must be provided"
+  )
+})
+
+test_that("context FLEX is accepted without error (quickcode)", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   local_mocked_bindings(runApp = function(...) invisible(NULL), .package = "shiny")
-  expect_no_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), context = "FLEX")
-  )
-})
-
-test_that("non-logical quickcode throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(data = c("text1"), c("Yes", "No"), quickcode = "yes"),
-    "quickcode must be a single logical value"
-  )
-})
-
-test_that("quickcode=TRUE and enable_numeric=TRUE throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(
-      data = c("text1"), c("Yes", "No"),
-      quickcode = TRUE, enable_numeric = TRUE, multifactorial = TRUE
-    ),
-    "mutually exclusive"
-  )
-})
-
-test_that("quickcode=TRUE and multifactorial=FALSE throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(
-      data = c("text1"), c("Yes", "No"),
-      quickcode = TRUE, multifactorial = FALSE
-    ),
-    "mutually exclusive"
-  )
-})
-
-test_that("quickcode=TRUE with more than 1 variable throws error", {
-  local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
-  expect_error(
-    handcodeR:::handcode_binary(
-      data = c("text1"), c("Yes", "No"), c("A", "B"),
-      quickcode = TRUE, multifactorial = TRUE
-    ),
-    "supports at most 1 classification variable"
-  )
+  expect_no_error(suppressMessages(
+    handcodeR:::quickcode(data = c("text1"), yn = c("Yes", "No"), context = "FLEX")
+  ))
 })
 
 # ============================================================================ #
@@ -500,27 +409,27 @@ test_that(".check_comparison_col accepts df with comparison column", {
 
 test_that(".check_comparison_context errors when pre_comparison wrong length", {
   expect_error(
-    handcodeR:::.check_comparison_context(pre_comparison = c("a"), post_comparison = NULL, n_rows = 3, context = TRUE),
+    handcodeR:::.check_comparison_context(pre_comparison = c("a"), post_comparison = NULL, n_rows = 3),
     "pre_comparison must have the same length as data"
   )
 })
 
 test_that(".check_comparison_context errors when post_comparison wrong length", {
   expect_error(
-    handcodeR:::.check_comparison_context(pre_comparison = NULL, post_comparison = c("a"), n_rows = 3, context = TRUE),
+    handcodeR:::.check_comparison_context(pre_comparison = NULL, post_comparison = c("a"), n_rows = 3),
     "post_comparison must have the same length as data"
   )
 })
 
 test_that(".check_comparison_context accepts NULL pre/post (no context columns)", {
   expect_no_error(
-    handcodeR:::.check_comparison_context(NULL, NULL, 3, context = TRUE)
+    handcodeR:::.check_comparison_context(NULL, NULL, 3)
   )
 })
 
 test_that(".check_comparison_context accepts correctly sized pre/post", {
   expect_no_error(
-    handcodeR:::.check_comparison_context(c("a", "b", "c"), c("x", "y", "z"), 3, context = TRUE)
+    handcodeR:::.check_comparison_context(c("a", "b", "c"), c("x", "y", "z"), 3)
   )
 })
 

@@ -1,89 +1,89 @@
-# Quicksave setup + argument-handling tests. Quicksave file-writing is covered in test-server.R.
+# Snapshot setup + argument-handling tests. Snapshot file-writing is covered in test-server.R.
 
 # ============================================================================ #
-# Setup: .quicksave_setup                                                      #
+# Setup: .snapshot_dir_setup                                                   #
 # ---------------------------------------------------------------------------- #
-# Resolves the quicksave argument: FALSE disables, a path enables + locates.   #
+# Resolves snapshot_dir: NULL/FALSE disables, a path enables + locates.        #
 # ============================================================================ #
 
-test_that(".quicksave_setup returns NULL when quicksave is FALSE", {
-  expect_null(handcodeR:::.quicksave_setup(FALSE, "mydata"))
+test_that(".snapshot_dir_setup returns NULL when snapshot_dir is NULL", {
+  expect_null(handcodeR:::.snapshot_dir_setup(NULL, "mydata"))
 })
 
-test_that(".quicksave_setup returns NULL when quicksave is NULL", {
-  expect_null(handcodeR:::.quicksave_setup(NULL, "mydata"))
+test_that(".snapshot_dir_setup returns NULL when snapshot_dir is FALSE", {
+  expect_null(handcodeR:::.snapshot_dir_setup(FALSE, "mydata"))
 })
 
-test_that(".quicksave_setup errors when quicksave is a bare TRUE", {
-  expect_error(handcodeR:::.quicksave_setup(TRUE, "mydata"), "FALSE or a path")
+test_that(".snapshot_dir_setup errors when snapshot_dir is a bare TRUE", {
+  expect_error(handcodeR:::.snapshot_dir_setup(TRUE, "mydata"), "NULL or a path")
 })
 
-test_that(".quicksave_setup errors when quicksave is an empty/blank string", {
-  expect_error(handcodeR:::.quicksave_setup("   ", "mydata"), "FALSE or a path")
+test_that(".snapshot_dir_setup errors when snapshot_dir is an empty/blank string", {
+  expect_error(handcodeR:::.snapshot_dir_setup("   ", "mydata"), "NULL or a path")
 })
 
-test_that(".quicksave_setup errors when directory does not exist", {
+test_that(".snapshot_dir_setup errors when directory does not exist", {
   missing_dir <- file.path(tempfile(), "nope")
-  expect_error(handcodeR:::.quicksave_setup(missing_dir, "mydata"), "does not exist")
+  expect_error(handcodeR:::.snapshot_dir_setup(missing_dir, "mydata"), "does not exist")
 })
 
-test_that(".quicksave_setup does not create a missing directory", {
+test_that(".snapshot_dir_setup does not create a missing directory", {
   missing_dir <- file.path(tempfile(), "nope")
-  try(handcodeR:::.quicksave_setup(missing_dir, "mydata"), silent = TRUE)
+  try(handcodeR:::.snapshot_dir_setup(missing_dir, "mydata"), silent = TRUE)
   expect_false(dir.exists(missing_dir))
 })
 
-test_that(".quicksave_setup returns dir and sanitized prefix for an existing directory", {
+test_that(".snapshot_dir_setup returns dir and sanitized prefix for an existing directory", {
   tmp_dir <- tempfile(); dir.create(tmp_dir); on.exit(unlink(tmp_dir, recursive = TRUE))
-  result  <- handcodeR:::.quicksave_setup(tmp_dir, "my data$1")
+  result  <- handcodeR:::.snapshot_dir_setup(tmp_dir, "my data$1")
   expect_equal(result$dir, normalizePath(tmp_dir))
   expect_equal(result$prefix, "my_data_1")
 })
 
 # ============================================================================ #
-# Integration: quicksave argument on the entry points                          #
+# Integration: snapshot_dir argument on the entry points                       #
 # ---------------------------------------------------------------------------- #
 # Default and invalid-path handling across both entry points.                  #
 # ============================================================================ #
 
-test_that("handcode quicksave default is FALSE", {
-  expect_identical(formals(handcodeR:::handcode)[["quicksave"]], FALSE)
+test_that("handcode snapshot_dir default is NULL", {
+  expect_null(formals(handcodeR::handcode)[["snapshot_dir"]])
 })
 
-test_that("handcode_binary quicksave default is FALSE", {
-  expect_identical(formals(handcodeR:::handcode_binary)[["quicksave"]], FALSE)
+test_that("quickcode snapshot_dir default is NULL", {
+  expect_null(formals(handcodeR::quickcode)[["snapshot_dir"]])
 })
 
-test_that("handcode errors when quicksave = TRUE carries no path", {
+test_that("handcode errors when snapshot_dir = TRUE carries no path", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(c("text1", "text2"), cat = c("A", "B"), quicksave = TRUE),
-    "FALSE or a path"
+    handcodeR::handcode(c("text1", "text2"), cat = c("A", "B"), snapshot_dir = TRUE),
+    "NULL or a path"
   )
 })
 
-test_that("handcode errors when quicksave points to a non-existent directory", {
+test_that("handcode errors when snapshot_dir points to a non-existent directory", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode(c("text1", "text2"), cat = c("A", "B"),
-                         quicksave = file.path(tempfile(), "nope")),
+    handcodeR::handcode(c("text1", "text2"), cat = c("A", "B"),
+                        snapshot_dir = file.path(tempfile(), "nope")),
     "does not exist"
   )
 })
 
-test_that("handcode_binary errors when quicksave = TRUE carries no path", {
+test_that("quickcode errors when snapshot_dir = TRUE carries no path", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(c("t1", "t2"), lr = c("L", "R"), quicksave = TRUE),
-    "FALSE or a path"
+    handcodeR::quickcode(c("t1", "t2"), lr = c("L", "R"), snapshot_dir = TRUE),
+    "NULL or a path"
   )
 })
 
-test_that("handcode_binary errors when quicksave points to a non-existent directory", {
+test_that("quickcode errors when snapshot_dir points to a non-existent directory", {
   local_mocked_bindings(.interactive = function() TRUE, .package = "handcodeR")
   expect_error(
-    handcodeR:::handcode_binary(c("t1", "t2"), lr = c("L", "R"),
-                                quicksave = file.path(tempfile(), "nope")),
+    handcodeR::quickcode(c("t1", "t2"), lr = c("L", "R"),
+                         snapshot_dir = file.path(tempfile(), "nope")),
     "does not exist"
   )
 })
