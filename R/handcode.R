@@ -115,9 +115,9 @@
 }
 
 # ============================================================================ #
-# Categorial & Comparison Mode                                                 #
+# Categorial Mode                                                              #
 # ---------------------------------------------------------------------------- #
-# Entry point, UI, server, and runner for categorial and comparison annotation #
+# Entry point, UI, server, and runner for single-text categorial annotation    #
 # ============================================================================ #
 
 #' Categorial Text Annotation
@@ -151,6 +151,9 @@
 #' or losing the connection to R), the annotated data is returned to the R
 #' session, so always assign the call to an object.
 #'
+#' To code two versions of each text side by side, use
+#' \code{\link{handcode_compare}} instead.
+#'
 #' @param data A character vector of texts, or a data frame with a
 #'   \code{texts} column (and optionally pre-existing classification
 #'   columns to resume coding).
@@ -166,10 +169,9 @@
 #' @param context Context display mode. \code{TRUE} always shows the
 #'   preceding/following texts, \code{FALSE} (default) never shows them,
 #'   and \code{"FLEX"} adds a runtime checkbox to toggle context while
-#'   coding. Supplying any of \code{pre}, \code{post},
-#'   \code{pre_comparison} or \code{post_comparison} upgrades
-#'   \code{FALSE} to \code{TRUE}; without them, context is taken from the
-#'   neighbouring rows.
+#'   coding. Supplying \code{pre} or \code{post} upgrades \code{FALSE} to
+#'   \code{TRUE}; without them, context is taken from the neighbouring
+#'   rows.
 #' @param missing Character vector of one or more labels for
 #'   missing/not-applicable values, shown in gray and returned as
 #'   \code{_label_}. Default \code{c("Not applicable")}.
@@ -181,14 +183,6 @@
 #'   (one per row). Turns context on automatically when
 #'   \code{context = FALSE}. Supplied without \code{pre}, only the
 #'   following context is shown.
-#' @param comparison Optional character vector for paired-text comparison
-#'   workflows.
-#' @param pre_comparison Optional context-before vector for the comparison
-#'   text. Turns context on automatically when \code{context = FALSE}, and
-#'   follows the same one-sided rule as \code{pre}.
-#' @param post_comparison Optional context-after vector for the comparison
-#'   text. Turns context on automatically when \code{context = FALSE}, and
-#'   follows the same one-sided rule as \code{post}.
 #' @param snapshot_dir Either \code{NULL} (default; no Save Snapshot button is
 #'   shown) or a character path to an existing directory. When a directory
 #'   is given, a Save Snapshot button is shown that writes timestamped
@@ -206,10 +200,9 @@
 #'
 #' @return A data frame containing the original texts plus one factor
 #'   column per classification variable, and, where used, the
-#'   \code{notes}, \code{pre}/\code{post} and comparison columns, so it can
-#'   be passed back as \code{data} to resume coding. Closing the app
-#'   (Save & Exit or otherwise) returns the annotated data to the calling
-#'   R session.
+#'   \code{notes} and \code{pre}/\code{post} columns, so it can be passed
+#'   back as \code{data} to resume coding. Closing the app (Save & Exit or
+#'   otherwise) returns the annotated data to the calling R session.
 #'
 #' @examples
 #' # Paragraphs to annotate. The README downloads the full Wikipedia
@@ -218,12 +211,6 @@
 #'   "Wombats are short-legged, muscular quadrupedal marsupials.",
 #'   "They are about 1 m in length with small, stubby tails.",
 #'   "Wombats dig extensive burrow systems with their rodent-like teeth.",
-#'   "The northern hairy-nosed wombat is critically endangered."
-#' )
-#' paragraphs_new <- c(
-#'   "Wombats are short-legged, muscular quadrupedal marsupials native to Australia.",
-#'   "They are about 1 m in length with small, stubby tails.",
-#'   "Wombats dig burrows.",
 #'   "The northern hairy-nosed wombat is critically endangered."
 #' )
 #'
@@ -259,20 +246,13 @@
 #'   post = subsequent
 #' )
 #'
-#' # Compare two versions of each paragraph, with notes
-#' comparison <- handcode(
-#'   data = paragraphs,
-#'   comparison = paragraphs_new,
-#'   content_changed = c("Unchanged", "Minor changes", "Shortened", "Lengthened"),
-#'   notes = TRUE
-#' )
-#'
-#' # Several missing categories
+#' # Several missing categories, with notes
 #' annotated <- handcode(
 #'   data = paragraphs,
 #'   topic = c("Anatomy", "Behaviour", "Habitat", "Conservation"),
 #'   numbers = c("Yes", "No"),
-#'   missing = c("Not applicable", "Undecided")
+#'   missing = c("Not applicable", "Undecided"),
+#'   notes = TRUE
 #' )
 #'
 #' # Save snapshots to an existing folder and resume from one
@@ -286,36 +266,38 @@
 #' annotated <- handcode(data = paragraphs)
 #' }
 #'
-#' @seealso \code{\link{quickcode}} for single-variable quickcoding.
+#' @seealso \code{\link{handcode_compare}} for coding pairs of texts side by
+#'   side, \code{\link{quickcode}} for single-variable quickcoding.
 #' @export
 handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
                      context = FALSE, missing = c("Not applicable"),
                      pre = NULL, post = NULL,
-                     comparison = NULL,
-                     pre_comparison = NULL, post_comparison = NULL,
                      snapshot_dir = NULL, notes = FALSE,
                      keyboard_shortcuts = FALSE) {
   arg_list <- list(...)
   original_name <- deparse(substitute(data))
   .check_cat_session(.interactive(), arg_list, data)
 
+  if (is.data.frame(data) && any(c("text1", "text2", "comparison", "pre2", "post2") %in% names(data))) {
+    stop("data looks like a handcode_compare() session. Use handcode_compare(data = ...) to resume it.")
+  }
+
   # CRAN policy: writes to user filespace only when snapshot_dir names an existing directory.
   # An invalid/non-existent path stops here with a clear message before the app launches.
   save_loc <- .snapshot_dir_setup(snapshot_dir, original_name)
-  has_comparison <- !is.null(comparison) || (is.data.frame(data) && "comparison" %in% names(data))
   # A resumed session's notes column re-activates notes UI even if notes wasn't passed again.
   has_notes <- notes || (is.data.frame(data) && "notes" %in% names(data))
 
   # Char-vector path: validate ... category specs before promoting to a data frame.
   if (is.character(data)) {
     .check_cat_args(arg_list, missing)
-    if (has_comparison) .check_comparison_args(comparison, data)
   }
 
   prep <- .prepare_app_data(
-    data, arg_list, missing, has_comparison, comparison,
-    start, randomize, context, pre, post, pre_comparison, post_comparison
+    data, arg_list, missing, has_comparison = FALSE, comparison = NULL,
+    start, randomize, context, pre, post, pre_comparison = NULL, post_comparison = NULL
   )
+
   prepared_data <- prep$prepared_data
   factor_levels <- prep$factor_levels
 
@@ -336,11 +318,8 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
   )
 
   # UI execution is isolated in the app runner; this function only prepares and returns result data.
-  result <- if (has_comparison) {
-    .run_comparison_app(app_data)
-  } else {
-    .run_categorial_app(app_data)
-  }
+  result <- .run_categorial_app(app_data)
+
   message("\nYour data was returned to the R workspace.\n\n", .citation())
   result
 }
@@ -431,9 +410,9 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
     )
   )
   .build_app_shell(app_data, "handcodeR", body_slot,
-    shiny::uiOutput("classification_panels"),
-    extra_styles = .comparison_styles(),
-    keyboard_script = if (isTRUE(app_data$keyboard_shortcuts)) .build_cat_keyboard_script(app_data) else NULL
+                   shiny::uiOutput("classification_panels"),
+                   extra_styles = .comparison_styles(),
+                   keyboard_script = if (isTRUE(app_data$keyboard_shortcuts)) .build_cat_keyboard_script(app_data) else NULL
   )
 }
 
@@ -449,10 +428,12 @@ handcode <- function(data, ..., start = "first_empty", randomize = FALSE,
     .setup_nav_handler(input, session, values, handler$save_current, handler$refresh_ui)
 
     .setup_save_handler(input, session, values, app_data, handler$save_current,
-      extra_cleanup_function = .rename_comparison_context_columns
+                        extra_cleanup_function = .rename_compare_output_columns
     )
   }
 }
+
+
 
 .run_comparison_app <- function(app_data) {
   # Comparison-mode equivalent of .run_categorial_app — same launch pattern, different UI/server.

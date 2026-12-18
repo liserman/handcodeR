@@ -156,6 +156,61 @@ NULL
   }
 }
 
+.check_compare_session <- function(interactive_mode, data, text1, text2) {
+  if (!interactive_mode) stop("handcode_compare() can only be used in an interactive R session.")
+  if (!is.null(data) && (!is.null(text1) || !is.null(text2))) {
+    stop("provide either data (to resume) or text1 and text2 (to start), not both.")
+  }
+  if (is.null(data)) {
+    if (is.null(text1) || is.null(text2)) stop("text1 and text2 must both be provided to start a new coding.")
+    if (!is.character(text1) || !is.character(text2)) stop("text1 and text2 must be character vectors.")
+    if (length(text1) != length(text2)) stop("text1 and text2 must have the same length.")
+  } else {
+    if (!is.data.frame(data)) {
+      stop("data must be a data frame from a previous handcode_compare() session. To start, use text1 and text2.")
+    }
+    if (!all(c("text1", "text2") %in% names(data))) stop("data must contain text1 and text2 columns.")
+    if (!is.character(data$text1) || !is.character(data$text2)) stop("text1 and text2 columns must contain character data.")
+  }
+}
+
+.check_compare_context_args <- function(pre1, post1, pre2, post2, n_rows) {
+  args <- list(pre1 = pre1, post1 = post1, pre2 = pre2, post2 = post2)
+  for (nm in names(args)) {
+    if (!is.null(args[[nm]]) && length(args[[nm]]) != n_rows) stop(nm, " must have the same length as text1.")
+  }
+}
+
+# After the input mapping, a category called e.g. "pre" or "comparison" would collide with a context/text column.
+.check_compare_reserved_names <- function(arg_list) {
+  reserved <- c("text1", "text2", "pre1", "post1", "pre2", "post2", "texts", "comparison",
+                "pre", "post", "before", "after", "pre_comparison", "post_comparison",
+                "before_comparison", "after_comparison", "id", "notes")
+  bad <- intersect(names(arg_list), reserved)
+  if (length(bad) > 0) stop("reserved names cannot be used as classification variables: ", paste(bad, collapse = ", "))
+}
+
+# Input: user-facing names -> internal names, with texts moved to first position for .check_data_first_col().
+.compare_input_to_internal <- function(df) {
+  map <- c(text1 = "texts", text2 = "comparison", pre1 = "pre", post1 = "post",
+           pre2 = "pre_comparison", post2 = "post_comparison")
+  hit <- names(df) %in% names(map)
+  names(df)[hit] <- map[names(df)[hit]]
+  df[c("texts", setdiff(names(df), "texts"))]
+}
+
+# Output: runs after .gen_output() has already renamed before/after -> pre/post.
+.rename_compare_output_columns <- function(df) {
+  map <- c(texts = "text1", comparison = "text2", pre = "pre1", post = "post1",
+           before_comparison = "pre2", after_comparison = "post2",
+           pre_comparison = "pre2", post_comparison = "post2")
+  hit <- names(df) %in% names(map)
+  names(df)[hit] <- map[names(df)[hit]]
+  first <- intersect(c("text1", "text2"), names(df))
+  df[c(first, setdiff(names(df), first))]
+}
+
+
 # ============================================================================ #
 # Data Preparation                                                             #
 # ---------------------------------------------------------------------------- #
@@ -194,7 +249,7 @@ NULL
   }
   data$id <- seq_len(nrow(data))
   original_data <- data
-  class_cols <- setdiff(names(data), c("texts", "id", "before", "after", "notes", extra_exclude))
+  class_cols <- setdiff(names(data), c("texts", "id", "before", "after", "pre", "post", "notes", extra_exclude))
   start_val <- 1L
   if (is.numeric(start)) {
     # Numeric start is treated as an explicit operator override.
@@ -586,7 +641,8 @@ NULL
   # annotation targets by start/randomize logic in .prepare_data().
   prepared_data <- if (has_comparison) {
     .prepare_data(data, start, randomize, context, pre, post,
-      extra_exclude = c("comparison", "before_comparison", "after_comparison")
+                  extra_exclude = c("comparison", "before_comparison", "after_comparison",
+                                    "pre_comparison", "post_comparison")
     )
   } else {
     .prepare_data(data, start, randomize, context, pre, post)
